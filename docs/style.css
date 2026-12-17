@@ -24,11 +24,11 @@
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
-html { background: var(--paper); }
+/* the grain sits on html, so it paints the whole canvas at any page height */
+html { min-height: 100%; background: var(--grain), var(--paper); }
 
 body {
   margin: 0;
-  background: var(--grain), var(--paper);
   color: var(--ink);
   font: 17.5px/1.65 var(--serif);
   -webkit-font-smoothing: antialiased;
@@ -173,7 +173,7 @@ header { position: relative; display: flex; align-items: center; justify-content
 
 /* done and worked: struck through, quiet. worked gets a small arrow: it moved down. */
 
-.row.done, .row.worked { color: var(--faint); opacity: 0.75; padding-top: 14px; padding-bottom: 14px; gap: 0 8px; align-items: baseline; }
+.row.done, .row.worked { color: var(--faint); opacity: 0.75; }
 .row.done .text, .row.worked .text { text-decoration: line-through; text-decoration-thickness: 1px; text-decoration-color: var(--faint); }
 .row.worked .text::after { content: "  ↓"; text-decoration: none; display: inline-block; margin-left: 6px; font-size: 14px; }
 
@@ -225,3 +225,6 @@ header { position: relative; display: flex; align-items: center; justify-content
 }
 .filter::-webkit-search-cancel-button { -webkit-appearance: none; }
 .row .when { margin-left: auto; padding-left: 12px; font-size: 12px; color: var(--faint); opacity: 0.6; white-space: nowrap; }
+.row.retired .mark { min-height: 44px; padding: 10px 0; }
+.row.retired .text { font-size: 15px; color: var(--faint); }
+.row.retired .tag { font-size: 9px; }

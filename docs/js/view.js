@@ -221,7 +221,7 @@ function retiredPage(rows, h) {
     return page;
 }
 function retiredItem(row, h) {
-    const item = el("li", "row");
+    const item = el("li", "row retired");
     const restore = el("button", "mark");
     restore.type = "button";
     restore.append(el("span", "tag", row.tag ?? ""), el("span", "text", row.text), el("span", "when", shortDate(row.retiredOn)));

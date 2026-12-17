@@ -254,7 +254,7 @@ function retiredPage(rows: readonly RetiredRow[], h: Handlers): HTMLElement {
 }
 
 function retiredItem(row: RetiredRow, h: Handlers): HTMLElement {
-  const item = el("li", "row");
+  const item = el("li", "row retired");
   const restore = el("button", "mark");
   restore.type = "button";
   restore.append(el("span", "tag", row.tag ?? ""), el("span", "text", row.text), el("span", "when", shortDate(row.retiredOn)));
