@@ -125,6 +125,8 @@ function openEditor(item, row, critical, h) {
     input.value = fullText(row);
     let finished = false; // set once an action or the edit is sent, so blur does nothing more
     const finish = (actions) => {
+        if (finished)
+            return;
         finished = true;
         if (actions.length > 0)
             h.send(actions);
@@ -147,10 +149,14 @@ function openEditor(item, row, critical, h) {
     words.forEach(([word, run], i) => {
         if (i > 0)
             actions.append(" · ");
-        actions.append(button(word, "", run));
+        const b = button(word, "", run);
+        // Act on touch, before iOS Safari blurs the field and re-renders the row.
+        b.onpointerdown = (event) => {
+            event.preventDefault();
+            run();
+        };
+        actions.append(b);
     });
-    // Keep focus in the field while a word is tapped, so blur does not save first.
-    actions.onpointerdown = (event) => event.preventDefault();
     input.onblur = () => {
         if (finished)
             return;
