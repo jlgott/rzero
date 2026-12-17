@@ -1,6 +1,6 @@
 export function render(root, screen, h) {
     const readOnly = screen.view.day !== screen.today;
-    const body = screen.showRetired ? retiredPage(screen.view.retired, h) : dayPage(screen.view, readOnly, h);
+    const body = screen.showRetired ? retiredPage(screen.view.retired, h) : dayPage(screen.view, readOnly, screen.tag, h);
     const page = el("div", "page");
     page.append(header(screen, h), body, footer(screen, h));
     root.replaceChildren(page);
@@ -36,6 +36,9 @@ function header(screen, h) {
     next.disabled = screen.view.day >= screen.today;
     const day = button(screen.showRetired ? "Retired" : dayLabel(screen.view.day), "day", h.goToday);
     bar.append(prev, day, next);
+    if (screen.tag !== null && !screen.showRetired) {
+        bar.append(button(`${screen.tag} ×`, "active-tag", () => h.setTag(null)));
+    }
     if (screen.message !== "")
         bar.append(el("p", "message", screen.message));
     return bar;
@@ -50,21 +53,23 @@ function footer(screen, h) {
     return box;
 }
 // ---------- day page ----------
-function dayPage(view, readOnly, h) {
+function dayPage(view, readOnly, tag, h) {
     const page = el("main");
-    if (view.critical.length > 0)
-        page.append(section("Critical", view.critical, true, readOnly, h));
-    page.append(section("General", view.general, false, readOnly, h));
+    const shown = (rows) => (tag === null ? rows : rows.filter((r) => r.tag === tag));
+    const critical = shown(view.critical);
+    if (critical.length > 0)
+        page.append(section("Critical", critical, true, readOnly, tag, h));
+    page.append(section("General", shown(view.general), false, readOnly, tag, h));
     if (!readOnly)
         page.append(addLine(h));
     return page;
 }
-function section(title, rows, critical, readOnly, h) {
+function section(title, rows, critical, readOnly, tag, h) {
     const box = el("section", critical ? "section critical" : "section general");
     box.append(el("h2", "", title));
     const list = el("ul");
     for (const row of rows)
-        list.append(rowItem(row, critical, readOnly, h));
+        list.append(rowItem(row, critical, readOnly, tag, h));
     box.append(list);
     return box;
 }
@@ -88,20 +93,28 @@ function addLine(h) {
     };
     return form;
 }
-function rowItem(row, critical, readOnly, h) {
+// The tag of a row is its own small button: tap = show only that project, or all again.
+function tagButton(row, tag, h) {
+    if (row.tag === null)
+        return [];
+    const name = row.tag;
+    return [button(name, "tag", () => h.setTag(name === tag ? null : name))];
+}
+function rowItem(row, critical, readOnly, tag, h) {
     const cls = ["row", row.status, row.marked ? "marked" : ""].join(" ").trim();
     const item = el("li", cls);
-    const label = [el("span", "tag", row.tag === null ? "" : `[${row.tag}]`), el("span", "text", row.text)];
+    const label = el("span", "text", row.text);
+    const tagged = tagButton(row, tag, h);
     if (readOnly) {
-        item.append(...label);
+        item.append(...tagged, label);
         return item;
     }
     if (row.status !== "open") {
         const reopen = el("button", "mark");
         reopen.type = "button";
-        reopen.append(...label);
+        reopen.append(label);
         reopen.onclick = () => h.send([{ kind: "Undone", task: row.task }]);
-        item.append(reopen);
+        item.append(...tagged, reopen);
         return item;
     }
     const dot = el("button", "dot");
@@ -110,9 +123,9 @@ function rowItem(row, critical, readOnly, h) {
     dot.onclick = () => h.send([{ kind: row.marked ? "Unmarked" : "Marked", task: row.task }]);
     const text = el("button", "mark");
     text.type = "button";
-    text.append(...label);
+    text.append(label);
     text.onclick = () => openEditor(item, row, critical, h);
-    item.append(dot, text);
+    item.append(dot, ...tagged, text);
     return item;
 }
 // ---------- edit a row ----------

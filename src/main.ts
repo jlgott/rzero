@@ -35,6 +35,7 @@ let log: readonly Event[] = [];
 let today = localDay(new Date());
 let shown = today; // the day on screen
 let showRetired = false;
+let tag: string | null = null; // view only: show just this project
 let message = "";
 let lastMs = 0; // keeps event times strictly increasing on this device
 
@@ -44,12 +45,13 @@ function draw(): void {
   const day = showRetired ? today : shown;
   render(
     root,
-    { view: dayView(log, day, settings), today, showRetired, message },
+    { view: dayView(log, day, settings), today, showRetired, tag, message },
     {
       send, newId: () => crypto.randomUUID(), redraw: draw,
       goPrev: () => go(addDays(shown, -1)),
       goNext: () => go(addDays(shown, 1)),
       goToday: () => go(today),
+      setTag: (next) => { tag = next; draw(); },
       toggleRetired: () => { showRetired = !showRetired; message = ""; draw(); },
       doExport: () => exportFile(log, device, today),
       doImport: importLog,
