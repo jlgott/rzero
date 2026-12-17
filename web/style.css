@@ -1,36 +1,194 @@
-/* Structure only. The visual design comes later. */
-* { box-sizing: border-box; }
-body { margin: 0; font: 18px/1.4 system-ui, sans-serif; }
-button, input { font: inherit; color: inherit; background: none; border: 0; }
-button { cursor: pointer; padding: 0; }
+/* RZero: a quiet notebook. Paper, sumi ink, one seal-red accent. */
 
-.page { max-width: 640px; margin: 0 auto; padding: 8px 16px 48px; }
+:root {
+  --paper: #f6f3ec;
+  --ink: #2a2b2e;
+  --faint: #a19d94;
+  --rule: rgba(42, 43, 46, 0.07);
+  --seal: #b4473a;
+  --serif: "Iowan Old Style", "Charter", "Palatino Linotype", Palatino, Georgia, serif;
+  --gutter: 30px;
+}
 
-header { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; min-height: 48px; }
-.step { width: 48px; height: 48px; }
-.step:disabled { visibility: hidden; }
-.day { min-height: 48px; padding: 0 8px; }
-.message { flex-basis: 100%; text-align: center; margin: 0; }
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #1b1a18;
+    --ink: #e6e0d4;
+    --faint: #6f6a61;
+    --rule: rgba(230, 224, 212, 0.07);
+    --seal: #cf6f5e;
+  }
+}
 
-.section { margin-top: 16px; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html { background: var(--paper); }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 19px/1.45 var(--serif);
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+}
+
+button, input { font: inherit; color: inherit; background: none; border: 0; border-radius: 0; margin: 0; }
+button { cursor: pointer; padding: 0; text-align: inherit; }
+input { outline: none; -webkit-appearance: none; appearance: none; }
 ul { list-style: none; margin: 0; padding: 0; }
 
-.row { min-height: 48px; display: flex; flex-wrap: wrap; align-items: center; }
-.mark { flex: 1; min-height: 48px; text-align: left; display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
-  -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
-.marked { }
-.done, .worked { }
-.tag { }
+.page {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 28px) 22px calc(env(safe-area-inset-bottom) + 40px);
+}
+
+/* ---- the day ---- */
+
+header { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px; margin-bottom: 36px; }
+
+.day {
+  min-height: 44px;
+  padding: 0 10px;
+  font-size: 13px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  font-variant-numeric: lining-nums;
+  color: var(--ink);
+}
+
+.step { width: 44px; height: 44px; text-align: center; color: var(--faint); font-size: 20px; }
+.step:disabled { visibility: hidden; }
+
+.message { flex-basis: 100%; text-align: center; margin: 6px 0 0; font-size: 14px; font-style: italic; color: var(--faint); }
+
+/* ---- sections ---- */
+
+.section { margin: 0 0 28px; }
+
+.section h2 {
+  margin: 0 0 6px var(--gutter);
+  font: 11px/1 var(--serif);
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  font-weight: normal;
+  color: var(--faint);
+}
+
+.section.general h2 { display: none; }   /* the page itself is the general list */
+
+.section.critical h2 { color: var(--seal); }
+
+.section.critical { margin-bottom: 44px; }
+
+/* ---- rows: a line on the page, a dot in the margin when marked ---- */
+
+.row {
+  position: relative;
+  min-height: 46px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  padding-left: var(--gutter);
+  border-bottom: 1px solid var(--rule);
+}
+
+.row::before {
+  content: "";
+  position: absolute;
+  left: 9px;
+  top: 21px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: transparent;
+  transition: background 0.2s ease;
+}
+
+.row.marked::before { background: var(--ink); }
+.critical .row.marked::before { background: var(--seal); }
+
+.mark {
+  flex: 1;
+  min-height: 46px;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  padding: 10px 0;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
 .text { overflow-wrap: anywhere; }
 
-.edit { flex: 1 1 100%; min-height: 48px; width: 100%; }
-.actions { flex: 1 1 100%; }
-.actions button { min-height: 44px; padding: 0 6px; }
+.tag {
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.tag:empty { display: none; }
 
-.add input { width: 100%; min-height: 48px; }
+/* done and worked: struck through, quiet. worked gets a small arrow: it moved down. */
 
-.footer { margin-top: 48px; text-align: center; }
-.more { min-width: 48px; min-height: 48px; }
-.words button { min-height: 48px; padding: 0 12px; }
+.row.done, .row.worked { color: var(--faint); padding-top: 10px; padding-bottom: 10px; gap: 0 8px; align-items: baseline; }
+.row.done .text, .row.worked .text { text-decoration: line-through; text-decoration-thickness: 1px; text-decoration-color: var(--faint); }
+.row.worked .text::after { content: "  ↓"; text-decoration: none; display: inline-block; margin-left: 6px; font-size: 14px; }
 
-.filter { width: 100%; min-height: 48px; }
+/* ---- editing a line ---- */
+
+.edit {
+  flex: 1 1 100%;
+  min-height: 46px;
+  width: 100%;
+  padding: 10px 0 2px;
+  border-bottom: 1px solid var(--ink);
+  caret-color: var(--seal);
+}
+
+.actions {
+  flex: 1 1 100%;
+  padding: 2px 0 8px;
+  font-size: 15px;
+  font-style: italic;
+  color: var(--faint);
+}
+.actions button { min-height: 40px; padding: 0 6px; color: var(--faint); }
+.actions button:first-child { padding-left: 0; }
+.actions button:active { color: var(--ink); }
+
+/* ---- the empty last line ---- */
+
+.add { position: relative; padding-left: var(--gutter); border-bottom: 1px solid var(--rule); }
+.add::before { content: "+"; position: absolute; left: 7px; top: 9px; color: var(--faint); font-size: 18px; }
+.add input { width: 100%; min-height: 46px; caret-color: var(--seal); }
+
+/* ---- footer ---- */
+
+.footer { margin-top: 64px; text-align: center; color: var(--faint); }
+.more { min-width: 48px; min-height: 44px; letter-spacing: 0.2em; color: var(--faint); }
+.words { display: flex; justify-content: center; gap: 4px; }
+.words[hidden] { display: none; }
+.words button {
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 15px;
+  font-style: italic;
+  color: var(--faint);
+}
+.words button:active { color: var(--ink); }
+
+/* ---- retired ---- */
+
+.filter {
+  width: 100%;
+  min-height: 46px;
+  margin-bottom: 12px;
+  padding-left: var(--gutter);
+  border-bottom: 1px solid var(--ink);
+  caret-color: var(--seal);
+}
+.filter::-webkit-search-cancel-button { -webkit-appearance: none; }
