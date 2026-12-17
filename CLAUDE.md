@@ -24,7 +24,8 @@ Every line of the log is one event: `{"id", "t", "day", "device", "action", ...f
 - `Marked {task}` / `Unmarked {task}` — low-resistance marks; they only count on the day they were made.
 - `MadeCritical {task}` / `MadeGeneral {task}` — critical stays until the user moves it back.
 - `Completed {task}` — done; stays in that day's record, never carried forward.
-- `WorkedOn {task}` — partial progress: the original is marked off (kept in the day's record as worked on, never carried forward). The rewrite is simply a new `Added` with the remaining work, at the bottom. No link between them.
+- `WorkedOn {task}` — partial progress (the editor word is "again"): the original is marked off (kept in the day's record as worked on, never carried forward). The rewrite is simply a new `Added` with the remaining work, at the bottom. No link between them.
+- `Undone {task}` — a crossed-off (done or worked) task is open again, in its old place.
 - `Retired {task}` / `Restored {task}` — manual soft delete and restore (restored goes to the bottom).
 
 Projects: a project is a tag. A task whose text starts with `[Xmas]` carries the tag `Xmas`; `core.ts` parses it from the text (`Row.tag`), and the tag is not stored apart. A tagged task is just a task: same order, same lifecycle. There are no subtasks.

@@ -94,11 +94,21 @@ header { display: flex; align-items: center; justify-content: center; flex-wrap:
   border-bottom: 1px solid var(--rule);
 }
 
-.row::before {
+/* the dot: a 44px touch area, the 7px circle drawn inside it */
+.dot {
+  position: absolute;
+  left: -10px;
+  top: 2px;
+  width: 44px;
+  height: 44px;
+  z-index: 1;
+}
+
+.dot::before {
   content: "";
   position: absolute;
-  left: 9px;
-  top: 21px;
+  left: 18px;
+  top: 18px;
   width: 7px;
   height: 7px;
   border-radius: 50%;
@@ -106,8 +116,8 @@ header { display: flex; align-items: center; justify-content: center; flex-wrap:
   transition: background 0.2s ease;
 }
 
-.row.marked::before { background: var(--ink); }
-.critical .row.marked::before { background: var(--seal); }
+.row.marked .dot::before { background: var(--ink); }
+.critical .row.marked .dot::before { background: var(--seal); }
 
 .mark {
   flex: 1;
@@ -117,9 +127,6 @@ header { display: flex; align-items: center; justify-content: center; flex-wrap:
   flex-wrap: wrap;
   gap: 0 8px;
   padding: 10px 0;
-  -webkit-touch-callout: none;
-  user-select: none;
-  -webkit-user-select: none;
 }
 
 .text { overflow-wrap: anywhere; }

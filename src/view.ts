@@ -1,5 +1,5 @@
 // Turn a DayView into DOM. Gestures call back with Actions. No rules here; style is CSS.
-//   tap a task = mark   |   long-press a task = edit it, with a line of actions
+//   tap the dot = mark   |   tap the text = edit it, with a line of actions
 import type { Action, DayView, Row } from "./core.js";
 
 export type Handlers = {
@@ -20,8 +20,6 @@ export type Screen = {
   readonly showRetired: boolean;
   readonly message: string;
 };
-
-const LONG_PRESS_MS = 450;
 
 export function render(root: HTMLElement, screen: Screen, h: Handlers): void {
   const readOnly = screen.view.day !== screen.today;
@@ -139,37 +137,21 @@ function rowItem(row: Row, critical: boolean, readOnly: boolean, h: Handlers): H
     item.append(reopen);
     return item;
   }
-  const mark = el("button", "mark");
-  mark.type = "button";
-  mark.append(...label);
-  onTapOrLongPress(
-    mark,
-    () => h.send([{ kind: row.marked ? "Unmarked" : "Marked", task: row.task }]),
-    () => openEditor(item, row, critical, h),
-  );
-  item.append(mark);
+  const dot = el("button", "dot");
+  dot.type = "button";
+  dot.setAttribute("aria-label", row.marked ? "Unmark" : "Mark");
+  dot.onclick = () => h.send([{ kind: row.marked ? "Unmarked" : "Marked", task: row.task }]);
+  const text = el("button", "mark");
+  text.type = "button";
+  text.append(...label);
+  text.onclick = () => openEditor(item, row, critical, h);
+  item.append(dot, text);
   return item;
-}
-
-// A quick tap calls `tap`; holding for 450 ms calls `hold` (and then no tap).
-function onTapOrLongPress(node: HTMLElement, tap: () => void, hold: () => void): void {
-  let timer: number | undefined;
-  let held = false;
-  const cancel = () => window.clearTimeout(timer);
-  node.onpointerdown = () => {
-    held = false;
-    timer = window.setTimeout(() => { held = true; hold(); }, LONG_PRESS_MS);
-  };
-  node.onpointerup = cancel;
-  node.onpointerleave = cancel;
-  node.onpointercancel = cancel;
-  node.oncontextmenu = (event) => event.preventDefault();
-  node.onclick = () => { if (!held) tap(); };
 }
 
 // ---------- edit a row ----------
 
-// The row becomes a text field, with one quiet line: done · worked · critical · retire.
+// The row becomes a text field, with one quiet line: done · again · critical · retire.
 function openEditor(item: HTMLElement, row: Row, critical: boolean, h: Handlers): void {
   const input = el("input", "edit");
   input.value = fullText(row);
@@ -186,7 +168,7 @@ function openEditor(item: HTMLElement, row: Row, critical: boolean, h: Handlers)
 
   const words: [string, () => void][] = [
     ["done", () => finish([{ kind: "Completed", task }])],
-    ["worked", () => {
+    ["again", () => {
       if (current() === "") return;
       finish([{ kind: "WorkedOn", task }, { kind: "Added", task: h.newId(), text: current() }]);
     }],
