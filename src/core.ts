@@ -13,6 +13,7 @@ export type Action =
   | { readonly kind: "MadeGeneral"; readonly task: string }
   | { readonly kind: "Completed"; readonly task: string }
   | { readonly kind: "WorkedOn"; readonly task: string }
+  | { readonly kind: "Undone"; readonly task: string }
   | { readonly kind: "Retired"; readonly task: string }
   | { readonly kind: "Restored"; readonly task: string };
 
@@ -104,6 +105,8 @@ export function update(state: State, event: Event): State {
       return change(state, a.task, { close: "done", closeDay: day });
     case "WorkedOn":
       return change(state, a.task, { close: "worked", closeDay: day });
+    case "Undone":
+      return change(state, a.task, { close: undefined, closeDay: "" });
     case "Retired":
       return change(state, a.task, { close: "retired", closeDay: day });
     case "Restored":

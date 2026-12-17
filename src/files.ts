@@ -4,7 +4,7 @@ import type { Action, Event } from "./core.js";
 
 const kinds = [
   "Added", "Edited", "Marked", "Unmarked", "MadeCritical",
-  "MadeGeneral", "Completed", "WorkedOn", "Retired", "Restored",
+  "MadeGeneral", "Completed", "WorkedOn", "Undone", "Retired", "Restored",
 ];
 
 export function toLine(event: Event): string {

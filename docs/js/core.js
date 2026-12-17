@@ -42,6 +42,8 @@ export function update(state, event) {
             return change(state, a.task, { close: "done", closeDay: day });
         case "WorkedOn":
             return change(state, a.task, { close: "worked", closeDay: day });
+        case "Undone":
+            return change(state, a.task, { close: undefined, closeDay: "" });
         case "Retired":
             return change(state, a.task, { close: "retired", closeDay: day });
         case "Restored":

@@ -89,3 +89,14 @@ test("merge drops duplicate ids and sorts by time, device, id", () => {
   assert.equal(merged.length, 3);
   assert.deepEqual(merged.map((e) => e.id), [x.id, z.id, y.id]);
 });
+
+test("undone: a crossed-off task is open again, in the same place", () => {
+  const log = [
+    add("2026-03-01", "a"), add("2026-03-01", "b"),
+    ev("2026-03-01", { kind: "Completed", task: "a" }),
+    ev("2026-03-01", { kind: "Undone", task: "a" }),
+  ];
+  const rows = view(log, "2026-03-01").general;
+  assert.deepEqual(texts(rows), ["a", "b"]);
+  assert.equal(rows[0]?.status, "open");
+});

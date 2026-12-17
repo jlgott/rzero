@@ -127,8 +127,16 @@ function rowItem(row: Row, critical: boolean, readOnly: boolean, h: Handlers): H
   const cls = ["row", row.status, row.marked ? "marked" : ""].join(" ").trim();
   const item = el("li", cls);
   const label = [el("span", "tag", row.tag === null ? "" : `[${row.tag}]`), el("span", "text", row.text)];
-  if (row.status !== "open" || readOnly) {
+  if (readOnly) {
     item.append(...label);
+    return item;
+  }
+  if (row.status !== "open") {
+    const reopen = el("button", "mark");
+    reopen.type = "button";
+    reopen.append(...label);
+    reopen.onclick = () => h.send([{ kind: "Undone", task: row.task }]);
+    item.append(reopen);
     return item;
   }
   const mark = el("button", "mark");
