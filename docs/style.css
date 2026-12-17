@@ -171,6 +171,13 @@ header { position: relative; display: flex; align-items: center; justify-content
 .row.done .text, .row.worked .text { text-decoration: line-through; text-decoration-thickness: 1px; text-decoration-color: var(--faint); }
 .row.worked .mark::after { content: "  ↓"; text-decoration: none; display: inline-block; margin-left: 6px; font-size: 14px; }
 
+/* ---- an unfolded row: full text wrapped, then the words ---- */
+
+.row.unfolded { align-items: flex-start; }
+.row.unfolded .tag { align-self: flex-start; padding-top: 17px; }
+.unfold { flex: 1; min-width: 0; }
+.full { display: block; width: 100%; padding: 14px 0 4px; text-align: left; line-height: 1.4; white-space: normal; overflow-wrap: anywhere; }
+
 /* ---- editing a line ---- */
 
 .edit {

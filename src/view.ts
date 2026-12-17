@@ -1,5 +1,5 @@
 // Turn a DayView into DOM. Gestures call back with Actions. No rules here; style is CSS.
-//   tap the dot = mark   |   tap the text = edit it, with a line of actions
+//   tap the dot = mark   |   tap the text = unfold the row (words, no keyboard)   |   tap it again = edit
 import type { Action, DayView, RetiredRow, Row } from "./core.js";
 
 export type Handlers = {
@@ -23,7 +23,33 @@ export type Screen = {
   readonly message: string;
 };
 
+// The one unfolded row (its task id), or null. Local to the view; every render from main folds it.
+let unfolded: string | null = null;
+let last: { readonly root: HTMLElement; readonly screen: Screen; readonly h: Handlers } | null = null;
+
 export function render(root: HTMLElement, screen: Screen, h: Handlers): void {
+  unfolded = null;
+  last = { root, screen, h };
+  draw(root, screen, h);
+}
+
+// Tapping anywhere outside a row folds the unfolded row. Nothing is sent.
+document.addEventListener("pointerdown", (event) => {
+  const inRow = event.target instanceof Element && event.target.closest("li.row") !== null;
+  if (unfolded === null || inRow || last === null) return;
+  unfolded = null;
+  draw(last.root, last.screen, last.h);
+});
+
+function unfold(task: string): void {
+  if (last === null) return;
+  unfolded = task;
+  const y = window.scrollY;
+  draw(last.root, last.screen, last.h);
+  window.scrollTo(0, y);
+}
+
+function draw(root: HTMLElement, screen: Screen, h: Handlers): void {
   const readOnly = screen.view.day !== screen.today;
   const body = screen.showRetired ? retiredPage(screen.view.retired, h) : dayPage(screen.view, readOnly, screen.tag, h);
   const page = el("div", "page");
@@ -166,15 +192,55 @@ function rowItem(row: Row, critical: boolean, readOnly: boolean, tag: string | n
   const text = el("button", "mark");
   text.type = "button";
   text.append(label);
-  text.onclick = () => openEditor(item, row, critical, h);
-  item.append(dot, ...tagged, text);
+  if (unfolded !== row.task) {
+    text.onclick = () => unfold(row.task);
+    item.append(dot, ...tagged, text);
+    return item;
+  }
+  item.classList.add("unfolded");
+  const full = el("button", "full", fullText(row));
+  full.type = "button";
+  full.onclick = () => openEditor(item, row, critical, h, false);
+  const task = row.task;
+  const words: [string, () => void][] = [
+    ["done", () => h.send([{ kind: "Completed", task }])],
+    ["again", () => openEditor(item, row, critical, h, true)],
+    [critical ? "general" : "critical", () => h.send([{ kind: critical ? "MadeGeneral" : "MadeCritical", task }])],
+    ["retire", () => h.send([{ kind: "Retired", task }])],
+  ];
+  const body = el("div", "unfold");
+  body.append(full, wordsLine(words));
+  item.append(dot, ...tagged, body);
   return item;
+}
+
+// done · again · critical · retire. Acts on pointerdown (before iOS blurs a field and redraws),
+// and on click for keyboards; the click that follows a pointerdown is ignored, so it fires once.
+function wordsLine(words: readonly (readonly [string, () => void])[]): HTMLElement {
+  const line = el("div", "actions");
+  words.forEach(([word, run], i) => {
+    if (i > 0) line.append(" · ");
+    const b = button(word, "", run);
+    let touched = false;
+    b.onpointerdown = (event) => {
+      event.preventDefault();
+      touched = true;
+      run();
+    };
+    b.onclick = () => {
+      if (touched) touched = false;
+      else run();
+    };
+    line.append(b);
+  });
+  return line;
 }
 
 // ---------- edit a row ----------
 
-// The row becomes a text field, with one quiet line: done · again · critical · retire.
-function openEditor(item: HTMLElement, row: Row, critical: boolean, h: Handlers): void {
+// The row becomes a text field. Edit: with one quiet line, done · again · critical · retire.
+// Again: just the field; Enter sends WorkedOn + the new text; Escape or blur folds back.
+function openEditor(item: HTMLElement, row: Row, critical: boolean, h: Handlers, again: boolean): void {
   const input = el("textarea", "edit");
   input.rows = 1;
   input.value = fullText(row);
@@ -196,27 +262,17 @@ function openEditor(item: HTMLElement, row: Row, critical: boolean, h: Handlers)
 
   const words: [string, () => void][] = [
     ["done", () => finish([{ kind: "Completed", task }])],
-    ["again", () => {
-      if (current() === "") return;
-      finish([{ kind: "WorkedOn", task }, { kind: "Added", task: h.newId(), text: current() }]);
-    }],
+    ["again", () => rewrite()],
     [critical ? "general" : "critical", () => finish([{ kind: critical ? "MadeGeneral" : "MadeCritical", task }])],
     ["retire", () => finish([{ kind: "Retired", task }])],
   ];
-  const actions = el("div", "actions");
-  words.forEach(([word, run], i) => {
-    if (i > 0) actions.append(" · ");
-    const b = button(word, "", run);
-    // Act on touch, before iOS Safari blurs the field and re-renders the row.
-    b.onpointerdown = (event) => {
-      event.preventDefault();
-      run();
-    };
-    actions.append(b);
-  });
-
+  const rewrite = () => {
+    if (current() === "") return;
+    finish([{ kind: "WorkedOn", task }, { kind: "Added", task: h.newId(), text: current() }]);
+  };
   input.onblur = () => {
     if (finished) return;
+    if (again) return finish([]);
     const text = current();
     const changed = text !== "" && text !== fullText(row);
     finish(changed ? [{ kind: "Edited", task, text }] : []);
@@ -224,12 +280,13 @@ function openEditor(item: HTMLElement, row: Row, critical: boolean, h: Handlers)
   input.onkeydown = (event) => {
     if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
-      input.blur();
+      if (again) rewrite();
+      else input.blur();
     }
     if (event.key === "Escape") finish([]);
   };
 
-  item.replaceChildren(input, actions);
+  item.replaceChildren(...(again ? [input] : [input, wordsLine(words)]));
   input.focus();
   grow();
 }
