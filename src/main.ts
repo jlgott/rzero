@@ -42,21 +42,32 @@ let lastMs = 0; // keeps event times strictly increasing on this device
 // ---------- draw ----------
 
 function draw(): void {
-  const day = showRetired ? today : shown;
   render(
     root,
-    { view: dayView(log, day, settings), today, showRetired, tag, message },
+    { view: dayView(log, showRetired ? today : shown, settings), today, showRetired, tag, message },
     {
       send, newId: () => crypto.randomUUID(), redraw: draw,
       goPrev: () => go(addDays(shown, -1)),
       goNext: () => go(addDays(shown, 1)),
-      goToday: () => go(today),
+      goToday: leaveRetired,
       setTag: (next) => { tag = next; draw(); },
-      toggleRetired: () => { showRetired = !showRetired; message = ""; draw(); },
+      toggleRetired: () => (showRetired ? leaveRetired() : enterRetired()),
       doExport: () => exportFile(log, device, today),
       doImport: importLog,
     },
   );
+}
+
+// Leaving the Retired screen, any way, lands on today.
+function leaveRetired(): void {
+  showRetired = false;
+  go(today);
+}
+
+function enterRetired(): void {
+  showRetired = true;
+  message = "";
+  draw();
 }
 
 function go(day: string): void {

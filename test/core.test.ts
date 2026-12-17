@@ -107,3 +107,14 @@ test("parseTag: [Tag] and Tag: make a project; urls and plain text do not", () =
   assert.deepEqual(parseTag("http://x.com"), { tag: null, text: "http://x.com" });
   assert.deepEqual(parseTag("plain text"), { tag: null, text: "plain text" });
 });
+
+test("retired list: newest first, with the day each was retired", () => {
+  const log = [
+    add("2026-03-01", "auto"),
+    add("2026-03-10", "hand"),
+    ev("2026-03-12", { kind: "Retired", task: "hand" }),
+  ];
+  const retired = view(log, "2026-03-20").retired;
+  assert.deepEqual(texts(retired), ["auto", "hand"]);
+  assert.deepEqual(retired.map((r) => r.retiredOn), ["2026-03-16", "2026-03-12"]);
+});

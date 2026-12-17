@@ -56,11 +56,14 @@ export type Row = {
   readonly marked: boolean;
 };
 
+// A retired task, with the day it was retired.
+export type RetiredRow = Row & { readonly retiredOn: string };
+
 export type DayView = {
   readonly day: string;
   readonly critical: readonly Row[];
   readonly general: readonly Row[];
-  readonly retired: readonly Row[];
+  readonly retired: readonly RetiredRow[];
 };
 
 // ---------- update ----------
@@ -188,6 +191,20 @@ function dayRow(task: Task, day: string, settings: Settings): Row | undefined {
   return toRow(task, c.close, day);
 }
 
+// The day a retired task was retired: by hand, or by age (the day after the limit).
+function retiredOn(task: Task, settings: Settings): string {
+  if (task.close === "retired") return task.closeDay;
+  return addDays(task.anchorDay, settings.retireAfterDays + 1);
+}
+
+type Ranked = { readonly row: RetiredRow; readonly seq: number };
+
+// Newest retired first; on the same day, the later task first.
+function newestFirst(a: Ranked, b: Ranked): number {
+  if (a.row.retiredOn !== b.row.retiredOn) return a.row.retiredOn < b.row.retiredOn ? 1 : -1;
+  return b.seq - a.seq;
+}
+
 export function dayView(log: readonly Event[], day: string, settings: Settings): DayView {
   const events = merge(log, []).filter((e) => e.day <= day);
   const state = events.reduce(update, emptyState);
@@ -195,11 +212,13 @@ export function dayView(log: readonly Event[], day: string, settings: Settings):
 
   const critical: Row[] = [];
   const general: Row[] = [];
-  const retired: Row[] = [];
+  const retired: Ranked[] = [];
   for (const task of all) {
     const row = dayRow(task, day, settings);
     if (row !== undefined) (task.critical ? critical : general).push(row);
-    else if (closing(task, day, settings).close === "retired") retired.push(toRow(task, "open", day));
+    else if (closing(task, day, settings).close === "retired") {
+      retired.push({ row: { ...toRow(task, "open", day), retiredOn: retiredOn(task, settings) }, seq: task.seq });
+    }
   }
-  return { day, critical, general, retired };
+  return { day, critical, general, retired: retired.sort(newestFirst).map((r) => r.row) };
 }

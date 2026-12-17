@@ -118,6 +118,18 @@ function dayRow(task, day, settings) {
         return undefined; // closed on an earlier day: gone
     return toRow(task, c.close, day);
 }
+// The day a retired task was retired: by hand, or by age (the day after the limit).
+function retiredOn(task, settings) {
+    if (task.close === "retired")
+        return task.closeDay;
+    return addDays(task.anchorDay, settings.retireAfterDays + 1);
+}
+// Newest retired first; on the same day, the later task first.
+function newestFirst(a, b) {
+    if (a.row.retiredOn !== b.row.retiredOn)
+        return a.row.retiredOn < b.row.retiredOn ? 1 : -1;
+    return b.seq - a.seq;
+}
 export function dayView(log, day, settings) {
     const events = merge(log, []).filter((e) => e.day <= day);
     const state = events.reduce(update, emptyState);
@@ -129,8 +141,9 @@ export function dayView(log, day, settings) {
         const row = dayRow(task, day, settings);
         if (row !== undefined)
             (task.critical ? critical : general).push(row);
-        else if (closing(task, day, settings).close === "retired")
-            retired.push(toRow(task, "open", day));
+        else if (closing(task, day, settings).close === "retired") {
+            retired.push({ row: { ...toRow(task, "open", day), retiredOn: retiredOn(task, settings) }, seq: task.seq });
+        }
     }
-    return { day, critical, general, retired };
+    return { day, critical, general, retired: retired.sort(newestFirst).map((r) => r.row) };
 }

@@ -2,7 +2,7 @@ export function render(root, screen, h) {
     const readOnly = screen.view.day !== screen.today;
     const body = screen.showRetired ? retiredPage(screen.view.retired, h) : dayPage(screen.view, readOnly, screen.tag, h);
     const page = el("div", "page");
-    page.append(header(screen, h), body, footer(screen, h));
+    page.append(header(screen, h), body);
     root.replaceChildren(page);
 }
 // ---------- helpers ----------
@@ -28,14 +28,23 @@ function fullText(row) {
         return row.text;
     return /\s/.test(row.tag) ? `[${row.tag}] ${row.text}` : `${row.tag}: ${row.text}`;
 }
-// ---------- header and footer ----------
+// ---------- header ----------
+// The day, with ‹ ›. On the Retired screen: ‹ Retired, both go back to today.
+// The small ○ at the top right shows or hides a quiet line of words.
 function header(screen, h) {
     const bar = el("header");
-    const prev = button("‹", "step", h.goPrev);
-    const next = button("›", "step", h.goNext);
-    next.disabled = screen.view.day >= screen.today;
-    const day = button(screen.showRetired ? "Retired" : dayLabel(screen.view.day), "day", h.goToday);
-    bar.append(prev, day, next);
+    const words = menuWords(h);
+    const menu = button("○", "menu", () => { words.hidden = !words.hidden; });
+    menu.setAttribute("aria-label", "Menu");
+    if (screen.showRetired) {
+        bar.append(button("‹", "step", h.goToday), button("Retired", "day", h.goToday));
+    }
+    else {
+        const next = button("›", "step", h.goNext);
+        next.disabled = screen.view.day >= screen.today;
+        bar.append(button("‹", "step", h.goPrev), button(dayLabel(screen.view.day), "day", h.goToday), next);
+    }
+    bar.append(menu, words);
     if (screen.tag !== null && !screen.showRetired) {
         bar.append(button(`${screen.tag} ×`, "active-tag", () => h.setTag(null)));
     }
@@ -43,14 +52,17 @@ function header(screen, h) {
         bar.append(el("p", "message", screen.message));
     return bar;
 }
-// One quiet "···"; tapping it shows the three words.
-function footer(screen, h) {
-    const box = el("footer", "footer");
+// retired · export · import
+function menuWords(h) {
     const words = el("div", "words");
     words.hidden = true;
-    words.append(button("Export", "", h.doExport), button("Import", "", h.doImport), button(screen.showRetired ? "Back" : "Retired", "", h.toggleRetired));
-    box.append(button("···", "more", () => { words.hidden = !words.hidden; }), words);
-    return box;
+    const list = [["retired", h.toggleRetired], ["export", h.doExport], ["import", h.doImport]];
+    list.forEach(([word, run], i) => {
+        if (i > 0)
+            words.append(" · ");
+        words.append(button(word, "", run));
+    });
+    return words;
 }
 // ---------- day page ----------
 function dayPage(view, readOnly, tag, h) {
@@ -184,27 +196,36 @@ function openEditor(item, row, critical, h) {
     input.focus();
 }
 // ---------- retired page ----------
-// A filter field; tap a row to restore it.
+const recentCount = 10;
+function shortDate(day) {
+    return new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}
+// Newest first. No filter: the 10 most recent. A filter searches all. Tap a line = restore.
 function retiredPage(rows, h) {
     const page = el("main");
     const filter = el("input", "filter");
     filter.type = "search";
+    filter.placeholder = "search";
+    filter.autocomplete = "off";
     const list = el("ul");
-    for (const row of rows) {
-        const item = el("li", "row");
-        const restore = el("button", "mark");
-        restore.type = "button";
-        restore.append(el("span", "tag", row.tag === null ? "" : `[${row.tag}]`), el("span", "text", row.text));
-        restore.onclick = () => h.send([{ kind: "Restored", task: row.task }]);
-        item.append(restore);
-        list.append(item);
-    }
-    filter.oninput = () => {
-        const needle = filter.value.toLowerCase();
-        for (const item of Array.from(list.children)) {
-            item.hidden = !(item.textContent ?? "").toLowerCase().includes(needle);
-        }
+    const fill = () => {
+        const needle = filter.value.trim().toLowerCase();
+        const found = needle === ""
+            ? rows.slice(0, recentCount)
+            : rows.filter((r) => fullText(r).toLowerCase().includes(needle));
+        list.replaceChildren(...found.map((row) => retiredItem(row, h)));
     };
+    filter.oninput = fill;
+    fill();
     page.append(filter, list);
     return page;
+}
+function retiredItem(row, h) {
+    const item = el("li", "row");
+    const restore = el("button", "mark");
+    restore.type = "button";
+    restore.append(el("span", "tag", row.tag ?? ""), el("span", "text", row.text), el("span", "when", shortDate(row.retiredOn)));
+    restore.onclick = () => h.send([{ kind: "Restored", task: row.task }]);
+    item.append(restore);
+    return item;
 }

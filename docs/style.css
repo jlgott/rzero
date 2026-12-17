@@ -46,7 +46,7 @@ ul { list-style: none; margin: 0; padding: 0; }
 
 /* ---- the day ---- */
 
-header { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px; margin-bottom: 36px; }
+header { position: relative; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px; margin-bottom: 36px; }
 
 .day {
   min-height: 44px;
@@ -189,19 +189,12 @@ header { display: flex; align-items: center; justify-content: center; flex-wrap:
 .add::before { content: "+"; position: absolute; left: 7px; top: 9px; color: var(--faint); font-size: 18px; }
 .add input { width: 100%; min-height: 46px; caret-color: var(--seal); }
 
-/* ---- footer ---- */
+/* ---- menu: a small ○ at the top right, a quiet line of words under the date ---- */
 
-.footer { margin-top: 64px; text-align: center; color: var(--faint); }
-.more { min-width: 48px; min-height: 44px; letter-spacing: 0.2em; color: var(--faint); }
-.words { display: flex; justify-content: center; gap: 4px; }
+.menu { position: absolute; right: -12px; top: 0; width: 44px; height: 44px; text-align: center; font-size: 13px; color: var(--faint); opacity: 0.6; }
+.words { flex-basis: 100%; display: flex; justify-content: center; align-items: baseline; margin-top: 2px; font-size: 15px; font-style: italic; color: var(--faint); }
 .words[hidden] { display: none; }
-.words button {
-  min-height: 44px;
-  padding: 0 12px;
-  font-size: 15px;
-  font-style: italic;
-  color: var(--faint);
-}
+.words button { min-height: 44px; padding: 0 8px; color: var(--faint); }
 .words button:active { color: var(--ink); }
 
 /* ---- retired ---- */
@@ -215,3 +208,4 @@ header { display: flex; align-items: center; justify-content: center; flex-wrap:
   caret-color: var(--seal);
 }
 .filter::-webkit-search-cancel-button { -webkit-appearance: none; }
+.row .when { margin-left: auto; padding-left: 12px; font-size: 12px; color: var(--faint); opacity: 0.6; white-space: nowrap; }
