@@ -22,9 +22,11 @@ function dayLabel(day) {
     const date = new Date(`${day}T12:00:00`);
     return date.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
 }
-// The row's full text, tag included.
+// The row's full text, tag included: "Xmas: text" ("[My Xmas] text" if the tag has a space).
 function fullText(row) {
-    return row.tag === null ? row.text : `[${row.tag}] ${row.text}`;
+    if (row.tag === null)
+        return row.text;
+    return /\s/.test(row.tag) ? `[${row.tag}] ${row.text}` : `${row.tag}: ${row.text}`;
 }
 // ---------- header and footer ----------
 function header(screen, h) {

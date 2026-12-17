@@ -51,7 +51,7 @@ export const emptyState: State = { tasks: new Map(), seq: 0 };
 export type Row = {
   readonly task: string;
   readonly text: string;
-  readonly tag: string | null; // from a leading "[Tag]" in the task text
+  readonly tag: string | null; // from a leading "[Tag]" or "Tag:" in the task text
   readonly status: "open" | "done" | "worked";
   readonly marked: boolean;
 };
@@ -152,11 +152,14 @@ export function addDays(day: string, n: number): string {
 
 // ---------- tags ----------
 
-// "[Xmas] buy gifts" -> tag "Xmas", text "buy gifts". No leading [..] -> tag null.
+// "[Xmas] buy gifts" or "Xmas: buy gifts" -> tag "Xmas", text "buy gifts". Else tag null.
 export function parseTag(full: string): { readonly tag: string | null; readonly text: string } {
-  const m = /^\[([^\]]+)\]\s*(.*)$/s.exec(full.trim());
-  if (m === null) return { tag: null, text: full.trim() };
-  return { tag: (m[1] ?? "").trim(), text: m[2] ?? "" };
+  const trimmed = full.trim();
+  const bracket = /^\[([^\]]+)\]\s*(.*)$/s.exec(trimmed);
+  if (bracket !== null) return { tag: (bracket[1] ?? "").trim(), text: bracket[2] ?? "" };
+  const colon = /^(\S+):\s+(.*)$/s.exec(trimmed);
+  if (colon !== null) return { tag: colon[1] ?? "", text: colon[2] ?? "" };
+  return { tag: null, text: trimmed };
 }
 
 // ---------- dayView ----------

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { defaultSettings, dayView, merge } from "../src/core.js";
+import { defaultSettings, dayView, merge, parseTag } from "../src/core.js";
 import type { Action, Event } from "../src/core.js";
 
 // Make an event. A counter keeps `t` increasing, so the log order is the call order.
@@ -99,4 +99,11 @@ test("undone: a crossed-off task is open again, in the same place", () => {
   const rows = view(log, "2026-03-01").general;
   assert.deepEqual(texts(rows), ["a", "b"]);
   assert.equal(rows[0]?.status, "open");
+});
+
+test("parseTag: [Tag] and Tag: make a project; urls and plain text do not", () => {
+  assert.deepEqual(parseTag("Xmas: buy gifts"), { tag: "Xmas", text: "buy gifts" });
+  assert.deepEqual(parseTag("[Xmas] buy gifts"), { tag: "Xmas", text: "buy gifts" });
+  assert.deepEqual(parseTag("http://x.com"), { tag: null, text: "http://x.com" });
+  assert.deepEqual(parseTag("plain text"), { tag: null, text: "plain text" });
 });

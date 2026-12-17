@@ -83,12 +83,16 @@ export function addDays(day, n) {
     return new Date(dayToMs(day) + n * msPerDay).toISOString().slice(0, 10);
 }
 // ---------- tags ----------
-// "[Xmas] buy gifts" -> tag "Xmas", text "buy gifts". No leading [..] -> tag null.
+// "[Xmas] buy gifts" or "Xmas: buy gifts" -> tag "Xmas", text "buy gifts". Else tag null.
 export function parseTag(full) {
-    const m = /^\[([^\]]+)\]\s*(.*)$/s.exec(full.trim());
-    if (m === null)
-        return { tag: null, text: full.trim() };
-    return { tag: (m[1] ?? "").trim(), text: m[2] ?? "" };
+    const trimmed = full.trim();
+    const bracket = /^\[([^\]]+)\]\s*(.*)$/s.exec(trimmed);
+    if (bracket !== null)
+        return { tag: (bracket[1] ?? "").trim(), text: bracket[2] ?? "" };
+    const colon = /^(\S+):\s+(.*)$/s.exec(trimmed);
+    if (colon !== null)
+        return { tag: colon[1] ?? "", text: colon[2] ?? "" };
+    return { tag: null, text: trimmed };
 }
 // Is this task closed on `day`? Closed by hand, or retired by age (never for critical).
 function closing(task, day, settings) {
