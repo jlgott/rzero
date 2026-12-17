@@ -113,11 +113,13 @@ header { position: relative; display: flex; align-items: center; justify-content
   height: 7px;
   border-radius: 50%;
   background: transparent;
+  border: 1px solid var(--faint);
+  opacity: 0.7;
   transition: background 0.2s ease;
 }
 
-.row.marked .dot::before { background: var(--ink); }
-.critical .row.marked .dot::before { background: var(--seal); }
+.row.marked .dot::before { background: var(--ink); border-color: var(--ink); opacity: 1; }
+.critical .row.marked .dot::before { background: var(--seal); border-color: var(--seal); }
 
 .mark {
   flex: 1;
