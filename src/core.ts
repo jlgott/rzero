@@ -5,7 +5,7 @@
 
 // What happened. One small record per kind.
 export type Action =
-  | { readonly kind: "Added"; readonly task: string; readonly text: string; readonly parent?: string }
+  | { readonly kind: "Added"; readonly task: string; readonly text: string }
   | { readonly kind: "Edited"; readonly task: string; readonly text: string }
   | { readonly kind: "Marked"; readonly task: string }
   | { readonly kind: "Unmarked"; readonly task: string }
@@ -35,7 +35,6 @@ type Close = "done" | "worked" | "retired";
 export type Task = {
   readonly id: string;
   readonly text: string;
-  readonly parent?: string; // set for a subtask
   readonly critical: boolean;
   readonly close?: Close;
   readonly closeDay: string; // day of the close
@@ -51,7 +50,7 @@ export const emptyState: State = { tasks: new Map(), seq: 0 };
 export type Row = {
   readonly task: string;
   readonly text: string;
-  readonly depth: 0 | 1; // 1 = subtask
+  readonly tag: string | null; // from a leading "[Tag]" in the task text
   readonly status: "open" | "done" | "worked";
   readonly marked: boolean;
 };
@@ -86,7 +85,7 @@ export function update(state: State, event: Event): State {
     case "Added": {
       const seq = state.seq + 1;
       const task: Task = {
-        id: a.task, text: a.text, parent: a.parent, critical: false,
+        id: a.task, text: a.text, critical: false,
         closeDay: "", anchorDay: day, seq,
       };
       return { tasks: new Map(state.tasks).set(a.task, task), seq };
@@ -148,68 +147,53 @@ export function addDays(day: string, n: number): string {
   return new Date(dayToMs(day) + n * msPerDay).toISOString().slice(0, 10);
 }
 
+// ---------- tags ----------
+
+// "[Xmas] buy gifts" -> tag "Xmas", text "buy gifts". No leading [..] -> tag null.
+export function parseTag(full: string): { readonly tag: string | null; readonly text: string } {
+  const m = /^\[([^\]]+)\]\s*(.*)$/s.exec(full.trim());
+  if (m === null) return { tag: null, text: full.trim() };
+  return { tag: (m[1] ?? "").trim(), text: m[2] ?? "" };
+}
+
 // ---------- dayView ----------
 
 type Closing = { readonly close?: Close; readonly closeDay: string };
 
-// Is this task closed on `day`? A subtask follows its parent unless it was closed itself.
-function closing(state: State, task: Task, day: string, settings: Settings): Closing {
+// Is this task closed on `day`? Closed by hand, or retired by age (never for critical).
+function closing(task: Task, day: string, settings: Settings): Closing {
   if (task.close !== undefined) return task;
-  const parent = task.parent === undefined ? undefined : state.tasks.get(task.parent);
-  if (parent !== undefined) return closing(state, parent, day, settings);
   const old = daysBetween(task.anchorDay, day) > settings.retireAfterDays;
   if (old && !task.critical) return { close: "retired", closeDay: day };
   return { closeDay: "" };
 }
 
-function isCritical(state: State, task: Task): boolean {
-  const parent = task.parent === undefined ? undefined : state.tasks.get(task.parent);
-  return parent === undefined ? task.critical : isCritical(state, parent);
-}
-
-function toRow(task: Task, status: Row["status"], day: string, depth: 0 | 1): Row {
-  return { task: task.id, text: task.text, depth, status, marked: task.markDay === day };
+function toRow(task: Task, status: Row["status"], day: string): Row {
+  const { tag, text } = parseTag(task.text);
+  return { task: task.id, text, tag, status, marked: task.markDay === day };
 }
 
 // A row for the day list, or nothing if the task is not shown that day.
-function dayRow(state: State, task: Task, day: string, settings: Settings, depth: 0 | 1): Row | undefined {
-  const c = closing(state, task, day, settings);
-  if (c.close === undefined) return toRow(task, "open", day, depth);
+function dayRow(task: Task, day: string, settings: Settings): Row | undefined {
+  const c = closing(task, day, settings);
+  if (c.close === undefined) return toRow(task, "open", day);
   if (c.close === "retired") return undefined;
   if (c.closeDay !== day) return undefined; // closed on an earlier day: gone
-  return toRow(task, c.close, day, depth);
-}
-
-function bySeq(a: Task, b: Task): number {
-  return a.seq - b.seq;
+  return toRow(task, c.close, day);
 }
 
 export function dayView(log: readonly Event[], day: string, settings: Settings): DayView {
   const events = merge(log, []).filter((e) => e.day <= day);
   const state = events.reduce(update, emptyState);
-  const all = [...state.tasks.values()].sort(bySeq);
-  const roots = all.filter((t) => t.parent === undefined || !state.tasks.has(t.parent));
+  const all = [...state.tasks.values()].sort((a, b) => a.seq - b.seq);
 
   const critical: Row[] = [];
   const general: Row[] = [];
-  for (const root of roots) {
-    const rootRow = dayRow(state, root, day, settings, 0);
-    if (rootRow === undefined) continue;
-    const rows = [rootRow];
-    for (const child of all.filter((t) => t.parent === root.id)) {
-      const childRow = dayRow(state, child, day, settings, 1);
-      if (childRow !== undefined) rows.push(childRow);
-    }
-    (isCritical(state, root) ? critical : general).push(...rows);
-  }
-
-  // Retired: closed by hand, or too old. Roots that retired by age; any task retired by hand.
   const retired: Row[] = [];
   for (const task of all) {
-    const own = task.close === "retired";
-    const aged = task.parent === undefined && closing(state, task, day, settings).close === "retired";
-    if (own || aged) retired.push(toRow(task, "open", day, task.parent === undefined ? 0 : 1));
+    const row = dayRow(task, day, settings);
+    if (row !== undefined) (task.critical ? critical : general).push(row);
+    else if (closing(task, day, settings).close === "retired") retired.push(toRow(task, "open", day));
   }
-
   return { day, critical, general, retired };
 }

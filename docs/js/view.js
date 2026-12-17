@@ -1,8 +1,12 @@
+const LONG_PRESS_MS = 450;
 export function render(root, screen, h) {
-    const page = screen.showRetired ? retiredPage(screen.view.retired, h) : dayPage(screen, h);
-    root.replaceChildren(header(screen, h), page);
+    const readOnly = screen.view.day !== screen.today;
+    const body = screen.showRetired ? retiredPage(screen.view.retired, h) : dayPage(screen.view, readOnly, h);
+    const page = el("div", "page");
+    page.append(header(screen, h), body, footer(screen, h));
+    root.replaceChildren(page);
 }
-// ---------- small helpers ----------
+// ---------- helpers ----------
 function el(tag, cls = "", text = "") {
     const node = document.createElement(tag);
     node.className = cls;
@@ -17,147 +21,166 @@ function button(label, cls, onClick) {
 }
 function dayLabel(day) {
     const date = new Date(`${day}T12:00:00`);
-    return date.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+    return date.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
 }
-// Ask for some text. Empty or cancelled gives undefined.
-function ask(question, start = "") {
-    const answer = window.prompt(question, start)?.trim();
-    return answer === undefined || answer === "" ? undefined : answer;
+// The row's full text, tag included.
+function fullText(row) {
+    return row.tag === null ? row.text : `[${row.tag}] ${row.text}`;
 }
-// ---------- header ----------
+// ---------- header and footer ----------
 function header(screen, h) {
     const bar = el("header");
-    const nav = el("div", "nav");
     const prev = button("‹", "step", h.goPrev);
     const next = button("›", "step", h.goNext);
     next.disabled = screen.view.day >= screen.today;
-    const label = screen.showRetired ? "Retired" : dayLabel(screen.view.day);
-    nav.append(prev, el("span", "day", label), next);
-    if (!screen.showRetired && screen.view.day !== screen.today)
-        nav.append(button("today", "small", h.goToday));
-    prev.disabled = screen.showRetired;
-    next.disabled = next.disabled || screen.showRetired;
-    const tools = el("div", "tools");
-    tools.append(button("Export", "small", h.doExport), button("Import", "small", h.doImport), button(screen.showRetired ? "Back" : "Retired", "small", h.toggleRetired));
-    bar.append(nav, tools);
+    const day = button(screen.showRetired ? "Retired" : dayLabel(screen.view.day), "day", h.goToday);
+    bar.append(prev, day, next);
     if (screen.message !== "")
         bar.append(el("p", "message", screen.message));
     return bar;
 }
+// One quiet "···"; tapping it shows the three words.
+function footer(screen, h) {
+    const box = el("footer", "footer");
+    const words = el("div", "words");
+    words.hidden = true;
+    words.append(button("Export", "", h.doExport), button("Import", "", h.doImport), button(screen.showRetired ? "Back" : "Retired", "", h.toggleRetired));
+    box.append(button("···", "more", () => { words.hidden = !words.hidden; }), words);
+    return box;
+}
 // ---------- day page ----------
-function dayPage(screen, h) {
-    const readOnly = screen.view.day !== screen.today;
+function dayPage(view, readOnly, h) {
     const page = el("main");
-    if (readOnly)
-        page.append(el("p", "hint", "Earlier day: read only."));
-    else
-        page.append(el("p", "hint", "Execute marked tasks bottom to top."));
-    page.append(section("Critical", screen.view.critical, true, readOnly, h), section("General", screen.view.general, false, readOnly, h));
+    if (view.critical.length > 0)
+        page.append(section("Critical", view.critical, true, readOnly, h));
+    page.append(section("General", view.general, false, readOnly, h));
+    if (!readOnly)
+        page.append(addLine(h));
     return page;
 }
 function section(title, rows, critical, readOnly, h) {
-    const box = el("section", critical ? "critical" : "general");
+    const box = el("section", critical ? "section critical" : "section general");
     box.append(el("h2", "", title));
     const list = el("ul");
-    rows.forEach((row, i) => list.append(rowItem(rows, i, critical, readOnly, h)));
+    for (const row of rows)
+        list.append(rowItem(row, critical, readOnly, h));
     box.append(list);
-    if (!readOnly)
-        box.append(addBox(critical, h));
     return box;
 }
-function addBox(critical, h) {
-    const form = el("form", critical ? "add small-add" : "add");
+// The empty last line. Enter adds. "! " at the start makes it critical.
+function addLine(h) {
+    const form = el("form", "add");
     const input = el("input");
-    input.placeholder = critical ? "Add critical task" : "Add task";
-    form.append(input, el("button", "", "Add"));
+    input.enterKeyHint = "done";
+    input.autocomplete = "off";
+    form.append(input);
     form.onsubmit = (event) => {
         event.preventDefault();
-        const text = input.value.trim();
+        const raw = input.value.trim();
+        const critical = raw.startsWith("! ");
+        const text = critical ? raw.slice(2).trim() : raw;
         if (text === "")
             return;
         const task = h.newId();
-        const add = { kind: "Added", task, text };
-        h.send(critical ? [add, { kind: "MadeCritical", task }] : [add]);
+        const added = { kind: "Added", task, text };
+        h.send(critical ? [added, { kind: "MadeCritical", task }] : [added]);
     };
     return form;
 }
-function rowItem(rows, i, critical, readOnly, h) {
-    const row = rows[i];
-    const cls = ["row", row.status, row.depth === 1 ? "sub" : "", row.marked ? "marked" : ""];
-    const item = el("li", cls.join(" "));
-    const dot = el("span", "dot", row.marked ? "●" : "");
-    const live = row.status === "open" && !readOnly;
-    if (!live) {
-        item.append(dot, el("span", "text", row.text));
+function rowItem(row, critical, readOnly, h) {
+    const cls = ["row", row.status, row.marked ? "marked" : ""].join(" ").trim();
+    const item = el("li", cls);
+    const label = [el("span", "tag", row.tag === null ? "" : `[${row.tag}]`), el("span", "text", row.text)];
+    if (row.status !== "open" || readOnly) {
+        item.append(...label);
         return item;
     }
-    const flip = { kind: row.marked ? "Unmarked" : "Marked", task: row.task };
-    const text = button(row.text, "text", () => h.send([flip]));
-    text.prepend(dot);
-    item.append(text, menu(rows, i, critical, h));
+    const mark = el("button", "mark");
+    mark.type = "button";
+    mark.append(...label);
+    onTapOrLongPress(mark, () => h.send([{ kind: row.marked ? "Unmarked" : "Marked", task: row.task }]), () => openEditor(item, row, critical, h));
+    item.append(mark);
     return item;
 }
-// ---------- row actions ----------
-// The open subtasks right below row i.
-function openSubtasks(rows, i) {
-    const found = [];
-    for (const r of rows.slice(i + 1)) {
-        if (r.depth === 0)
-            break;
-        if (r.status === "open")
-            found.push(r);
-    }
-    return found;
+// A quick tap calls `tap`; holding for 450 ms calls `hold` (and then no tap).
+function onTapOrLongPress(node, tap, hold) {
+    let timer;
+    let held = false;
+    const cancel = () => window.clearTimeout(timer);
+    node.onpointerdown = () => {
+        held = false;
+        timer = window.setTimeout(() => { held = true; hold(); }, LONG_PRESS_MS);
+    };
+    node.onpointerup = cancel;
+    node.onpointerleave = cancel;
+    node.onpointercancel = cancel;
+    node.oncontextmenu = (event) => event.preventDefault();
+    node.onclick = () => { if (!held)
+        tap(); };
 }
-function menu(rows, i, critical, h) {
-    const row = rows[i];
+// ---------- edit a row ----------
+// The row becomes a text field, with one quiet line: done · worked · critical · retire.
+function openEditor(item, row, critical, h) {
+    const input = el("input", "edit");
+    input.value = fullText(row);
+    let finished = false; // set once an action or the edit is sent, so blur does nothing more
+    const finish = (actions) => {
+        finished = true;
+        if (actions.length > 0)
+            h.send(actions);
+        else
+            h.redraw();
+    };
+    const current = () => input.value.trim();
     const task = row.task;
-    const box = el("details", "menu");
-    box.append(el("summary", "", "⋯"));
+    const words = [
+        ["done", () => finish([{ kind: "Completed", task }])],
+        ["worked", () => {
+                if (current() === "")
+                    return;
+                finish([{ kind: "WorkedOn", task }, { kind: "Added", task: h.newId(), text: current() }]);
+            }],
+        [critical ? "general" : "critical", () => finish([{ kind: critical ? "MadeGeneral" : "MadeCritical", task }])],
+        ["retire", () => finish([{ kind: "Retired", task }])],
+    ];
     const actions = el("div", "actions");
-    const one = (label, action) => button(label, "", () => h.send([action]));
-    actions.append(one("Done", { kind: "Completed", task }), button("Worked on", "", () => workedOn(row, openSubtasks(rows, i), h)));
-    if (row.depth === 0) {
-        actions.append(critical ? one("General", { kind: "MadeGeneral", task }) : one("Critical", { kind: "MadeCritical", task }));
-    }
-    actions.append(button("Edit", "", () => {
-        const text = ask("Edit task", row.text);
-        if (text !== undefined)
-            h.send([{ kind: "Edited", task, text }]);
-    }));
-    if (row.depth === 0) {
-        actions.append(button("Add subtask", "", () => {
-            const text = ask("New subtask");
-            if (text !== undefined)
-                h.send([{ kind: "Added", task: h.newId(), text, parent: task }]);
-        }));
-    }
-    actions.append(one("Retire", { kind: "Retired", task }));
-    box.append(actions);
-    return box;
-}
-// Partial progress: mark the original worked on, add the remaining work at the bottom,
-// and re-add the still-open subtasks under it.
-function workedOn(row, subtasks, h) {
-    const text = ask("What work remains?", row.text);
-    if (text === undefined)
-        return;
-    const next = h.newId();
-    const again = subtasks.map((s) => ({
-        kind: "Added", task: h.newId(), text: s.text, parent: next,
-    }));
-    h.send([{ kind: "WorkedOn", task: row.task }, { kind: "Added", task: next, text }, ...again]);
+    words.forEach(([word, run], i) => {
+        if (i > 0)
+            actions.append(" · ");
+        actions.append(button(word, "", run));
+    });
+    // Keep focus in the field while a word is tapped, so blur does not save first.
+    actions.onpointerdown = (event) => event.preventDefault();
+    input.onblur = () => {
+        if (finished)
+            return;
+        const text = current();
+        const changed = text !== "" && text !== fullText(row);
+        finish(changed ? [{ kind: "Edited", task, text }] : []);
+    };
+    input.onkeydown = (event) => {
+        if (event.key === "Enter")
+            input.blur();
+        if (event.key === "Escape")
+            finish([]);
+    };
+    item.replaceChildren(input, actions);
+    input.focus();
 }
 // ---------- retired page ----------
+// A filter field; tap a row to restore it.
 function retiredPage(rows, h) {
     const page = el("main");
     const filter = el("input", "filter");
     filter.type = "search";
-    filter.placeholder = "Search retired tasks";
     const list = el("ul");
     for (const row of rows) {
         const item = el("li", "row");
-        item.append(el("span", "text", row.text), button("Restore", "small", () => h.send([{ kind: "Restored", task: row.task }])));
+        const restore = el("button", "mark");
+        restore.type = "button";
+        restore.append(el("span", "tag", row.tag === null ? "" : `[${row.tag}]`), el("span", "text", row.text));
+        restore.onclick = () => h.send([{ kind: "Restored", task: row.task }]);
+        item.append(restore);
         list.append(item);
     }
     filter.oninput = () => {
@@ -167,7 +190,5 @@ function retiredPage(rows, h) {
         }
     };
     page.append(filter, list);
-    if (rows.length === 0)
-        page.append(el("p", "hint", "Nothing retired."));
     return page;
 }

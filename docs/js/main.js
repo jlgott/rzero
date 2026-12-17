@@ -35,7 +35,7 @@ let lastMs = 0; // keeps event times strictly increasing on this device
 function draw() {
     const day = showRetired ? today : shown;
     render(root, { view: dayView(log, day, settings), today, showRetired, message }, {
-        send, newId: () => crypto.randomUUID(),
+        send, newId: () => crypto.randomUUID(), redraw: draw,
         goPrev: () => go(addDays(shown, -1)),
         goNext: () => go(addDays(shown, 1)),
         goToday: () => go(today),

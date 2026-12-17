@@ -19,7 +19,7 @@ Don't break this rule unless there is a written reason here why it cannot work.
 
 Every line of the log is one event: `{"id", "t", "day", "device", "action", ...fields}`. `id` is unique (random), `t` is UTC ISO time, `day` is the user's local date `YYYY-MM-DD` when it happened (so the core never does time-zone math), `device` is a short random name per browser, made once and kept in localStorage.
 
-- `Added {task, text, parent?}` — new task at the bottom of the general list (`parent` = a project's subtask).
+- `Added {task, text}` — new task at the bottom of the general list. A leading `[Tag]` in `text` makes it part of a project.
 - `Edited {task, text}` — fix the wording.
 - `Marked {task}` / `Unmarked {task}` — low-resistance marks; they only count on the day they were made.
 - `MadeCritical {task}` / `MadeGeneral {task}` — critical stays until the user moves it back.
@@ -27,7 +27,7 @@ Every line of the log is one event: `{"id", "t", "day", "device", "action", ...f
 - `WorkedOn {task}` — partial progress: the original is marked off (kept in the day's record as worked on, never carried forward). The rewrite is simply a new `Added` with the remaining work, at the bottom. No link between them.
 - `Retired {task}` / `Restored {task}` — manual soft delete and restore (restored goes to the bottom).
 
-Projects: a subtask closes with its parent. When a project is worked on, the UI re-adds its still-open subtasks under the new task (plain `Added` events with the new `parent`).
+Projects: a project is a tag. A task whose text starts with `[Xmas]` carries the tag `Xmas`; `core.ts` parses it from the text (`Row.tag`), and the tag is not stored apart. A tagged task is just a task: same order, same lifecycle. There are no subtasks.
 
 Derived, never stored: the day's list (critical on top, then general in order), rollover (what is active at the start of a day), automatic retirement (a non-critical task with no `Added`/`Restored` for `retire_after_days`, default 14), cleared marks.
 

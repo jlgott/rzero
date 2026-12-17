@@ -46,7 +46,7 @@ function draw(): void {
     root,
     { view: dayView(log, day, settings), today, showRetired, message },
     {
-      send, newId: () => crypto.randomUUID(),
+      send, newId: () => crypto.randomUUID(), redraw: draw,
       goPrev: () => go(addDays(shown, -1)),
       goNext: () => go(addDays(shown, 1)),
       goToday: () => go(today),

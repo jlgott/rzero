@@ -10,8 +10,8 @@ function ev(day: string, action: Action, device = "dev-a"): Event {
   const n = String(count).padStart(6, "0");
   return { id: `id-${n}`, t: `${day}T10:00:00.${n}Z`, day, device, action };
 }
-const add = (day: string, task: string, parent?: string) =>
-  ev(day, { kind: "Added", task, text: task, parent });
+const add = (day: string, task: string) =>
+  ev(day, { kind: "Added", task, text: task });
 const texts = (rows: readonly { text: string }[]) => rows.map((r) => r.text);
 const view = (log: readonly Event[], day: string) => dayView(log, day, defaultSettings);
 
@@ -71,17 +71,14 @@ test("auto-retires after 14 days; restore goes to the bottom", () => {
   assert.deepEqual(after.retired, []);
 });
 
-test("subtask shows under its parent and closes with it", () => {
+test("a leading [Tag] becomes the row's tag", () => {
   const log = [
-    add("2026-03-01", "p"), add("2026-03-01", "other"), add("2026-03-01", "s", "p"),
+    ev("2026-03-01", { kind: "Added", task: "p", text: "[Xmas] buy gifts" }),
+    ev("2026-03-01", { kind: "Added", task: "q", text: "plain [not a tag]" }),
   ];
-  const open = view(log, "2026-03-01").general;
-  assert.deepEqual(texts(open), ["p", "s", "other"]);
-  assert.deepEqual(open.map((r) => r.depth), [0, 1, 0]);
-  const done = [...log, ev("2026-03-02", { kind: "Completed", task: "p" })];
-  const day2 = view(done, "2026-03-02").general;
-  assert.deepEqual(day2.map((r) => r.status), ["done", "done", "open"]);
-  assert.deepEqual(texts(view(done, "2026-03-03").general), ["other"]);
+  const rows = view(log, "2026-03-01").general;
+  assert.deepEqual(rows.map((r) => r.tag), ["Xmas", null]);
+  assert.deepEqual(texts(rows), ["buy gifts", "plain [not a tag]"]);
 });
 
 test("merge drops duplicate ids and sorts by time, device, id", () => {
