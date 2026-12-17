@@ -124,7 +124,7 @@ function menuWords(h: Handlers): HTMLElement {
 
 function dayPage(view: DayView, readOnly: boolean, tag: string | null, h: Handlers): HTMLElement {
   const page = el("main");
-  const shown = (rows: readonly Row[]) => (tag === null ? rows : rows.filter((r) => r.tag === tag));
+  const shown = (rows: readonly Row[]) => (tag === null ? rows : rows.filter((r) => r.tag !== null && r.tag.toLowerCase() === tag.toLowerCase()));
   const critical = shown(view.critical);
   if (critical.length > 0) page.append(section("Critical", critical, true, readOnly, tag, h));
   page.append(section("General", shown(view.general), false, readOnly, tag, h));
@@ -165,7 +165,8 @@ function addLine(h: Handlers): HTMLElement {
 function tagButton(row: Row, tag: string | null, h: Handlers): HTMLElement[] {
   if (row.tag === null) return [];
   const name = row.tag;
-  return [button(name, "tag", () => h.setTag(name === tag ? null : name))];
+  const active = tag !== null && name.toLowerCase() === tag.toLowerCase();
+  return [button(name, "tag", () => h.setTag(active ? null : name))];
 }
 
 function rowItem(row: Row, critical: boolean, readOnly: boolean, tag: string | null, h: Handlers): HTMLElement {
