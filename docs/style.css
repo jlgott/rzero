@@ -80,19 +80,10 @@ header { position: relative; display: flex; align-items: center; justify-content
 
 .section h2 { display: none; }   /* no headings: critical rows sit on top, marked by a brush stroke */
 
-/* a short seal-red brush stroke in the margin of the critical block */
+/* a seal-red line under the last critical task: where critical ends */
 .section.critical { position: relative; margin-bottom: 56px; }
-.section.critical::before {
-  content: "";
-  position: absolute;
-  left: -14px;
-  top: 10px;
-  bottom: 10px;
-  width: 2px;
-  background: var(--seal);
-  border-radius: 2px;
-  clip-path: polygon(0 0, 100% 3%, 80% 100%, 20% 96%);
-  opacity: 0.85;
+.section.critical .row:last-child {
+  border-bottom-color: color-mix(in srgb, var(--seal) 60%, transparent);
 }
 
 /* ---- rows: a line on the page, a dot in the margin when marked ---- */
