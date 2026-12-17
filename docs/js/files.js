@@ -1,0 +1,73 @@
+const kinds = [
+    "Added", "Edited", "Marked", "Unmarked", "MadeCritical",
+    "MadeGeneral", "Completed", "WorkedOn", "Retired", "Restored",
+];
+export function toLine(event) {
+    const { kind, ...fields } = event.action;
+    const { id, t, day, device } = event;
+    return JSON.stringify({ id, t, day, device, action: kind, ...fields });
+}
+export function toJsonl(log) {
+    return log.map((e) => toLine(e) + "\n").join("");
+}
+function isRecord(x) {
+    return typeof x === "object" && x !== null;
+}
+// A line to an event, or undefined if it is not a valid event.
+export function fromLine(line) {
+    let raw;
+    try {
+        raw = JSON.parse(line);
+    }
+    catch {
+        return undefined;
+    }
+    if (!isRecord(raw))
+        return undefined;
+    const { id, t, day, device, action, ...fields } = raw;
+    if (typeof id !== "string" || typeof t !== "string")
+        return undefined;
+    if (typeof day !== "string" || typeof device !== "string")
+        return undefined;
+    if (typeof action !== "string" || !kinds.includes(action))
+        return undefined;
+    if (typeof fields.task !== "string")
+        return undefined;
+    const wantsText = action === "Added" || action === "Edited";
+    if (wantsText && typeof fields.text !== "string")
+        return undefined;
+    const parsed = { ...fields, kind: action };
+    return { id, t, day, device, action: parsed };
+}
+export function fromJsonl(text) {
+    const events = [];
+    for (const line of text.split("\n")) {
+        const event = line.trim() === "" ? undefined : fromLine(line);
+        if (event !== undefined)
+            events.push(event);
+    }
+    return events;
+}
+// Download the whole log as a file.
+export function exportFile(log, device, day) {
+    const blob = new Blob([toJsonl(log)], { type: "application/x-ndjson" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = `rzero-${device}-${day}.jsonl`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+}
+// Let the user pick a .jsonl file. Gives the events in it (empty if cancelled).
+export function importFile() {
+    return new Promise((resolve) => {
+        const input = document.createElement("input");
+        input.type = "file";
+        input.accept = ".jsonl,.json,.txt,application/x-ndjson,text/plain";
+        input.onchange = async () => {
+            const file = input.files?.[0];
+            resolve(file === undefined ? [] : fromJsonl(await file.text()));
+        };
+        input.addEventListener("cancel", () => resolve([]));
+        input.click();
+    });
+}

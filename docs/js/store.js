@@ -1,0 +1,39 @@
+// Browser storage (IndexedDB): the log lives here. One event per record.
+import { merge } from "./core.js";
+const DB_NAME = "rzero";
+const STORE = "events";
+function open() {
+    return new Promise((resolve, reject) => {
+        const request = indexedDB.open(DB_NAME, 1);
+        request.onupgradeneeded = () => request.result.createObjectStore(STORE, { keyPath: "id" });
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+    });
+}
+// Ask the browser not to clear our data.
+export async function askPersist() {
+    if (navigator.storage?.persist)
+        await navigator.storage.persist();
+}
+export async function loadAll() {
+    const db = await open();
+    const stored = await new Promise((resolve, reject) => {
+        const request = db.transaction(STORE).objectStore(STORE).getAll();
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+    });
+    db.close();
+    return merge(stored, []);
+}
+// Add events (never change or delete old ones).
+export async function append(events) {
+    const db = await open();
+    await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE, "readwrite");
+        for (const e of events)
+            tx.objectStore(STORE).put(e);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+}

@@ -1,0 +1,12 @@
+{
+  "name": "rzero",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "RZero to-do app (static, offline).",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "22.10.2",
+    "typescript": "5.7.2"
+  }
+}

@@ -1,0 +1,116 @@
+// Wiring only: load the log, draw the screen, turn button presses into events.
+import { addDays, dayView, defaultSettings, merge } from "./core.js";
+import type { Action, Event, Settings } from "./core.js";
+import { append, askPersist, loadAll } from "./store.js";
+import { exportFile, importFile } from "./files.js";
+import { render } from "./view.js";
+
+// ---------- edges: clock, device, settings ----------
+
+function localDay(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const dayOfMonth = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${dayOfMonth}`;
+}
+
+function loadDevice(): string {
+  const saved = localStorage.getItem("rzero.device");
+  if (saved !== null) return saved;
+  const made = "dev-" + crypto.randomUUID().slice(0, 4);
+  localStorage.setItem("rzero.device", made);
+  return made;
+}
+
+function loadSettings(): Settings {
+  const days = Number(localStorage.getItem("rzero.retireAfterDays"));
+  return days > 0 ? { retireAfterDays: days } : defaultSettings;
+}
+
+// ---------- the app's few variables ----------
+
+const root = document.getElementById("app") as HTMLElement;
+const device = loadDevice();
+const settings = loadSettings();
+let log: readonly Event[] = [];
+let today = localDay(new Date());
+let shown = today; // the day on screen
+let showRetired = false;
+let message = "";
+let lastMs = 0; // keeps event times strictly increasing on this device
+
+// ---------- draw ----------
+
+function draw(): void {
+  const day = showRetired ? today : shown;
+  render(
+    root,
+    { view: dayView(log, day, settings), today, showRetired, message },
+    {
+      send, newId: () => crypto.randomUUID(),
+      goPrev: () => go(addDays(shown, -1)),
+      goNext: () => go(addDays(shown, 1)),
+      goToday: () => go(today),
+      toggleRetired: () => { showRetired = !showRetired; message = ""; draw(); },
+      doExport: () => exportFile(log, device, today),
+      doImport: importLog,
+    },
+  );
+}
+
+function go(day: string): void {
+  shown = day > today ? today : day;
+  message = "";
+  draw();
+}
+
+// ---------- actions -> events ----------
+
+function makeEvent(action: Action): Event {
+  lastMs = Math.max(Date.now(), lastMs + 1);
+  return {
+    id: crypto.randomUUID(), t: new Date(lastMs).toISOString(),
+    day: localDay(new Date()), device, action,
+  };
+}
+
+async function send(actions: readonly Action[]): Promise<void> {
+  const events = actions.map(makeEvent);
+  await append(events);
+  log = merge(log, events);
+  message = "";
+  draw();
+}
+
+async function importLog(): Promise<void> {
+  const incoming = await importFile();
+  const known = new Set(log.map((e) => e.id));
+  const fresh = incoming.filter((e) => !known.has(e.id));
+  await append(fresh);
+  log = merge(log, fresh);
+  message = `Imported ${fresh.length} new event${fresh.length === 1 ? "" : "s"}.`;
+  draw();
+}
+
+// ---------- start ----------
+
+// A new day: move to it, unless the user was browsing an older day.
+function checkToday(): void {
+  const now = localDay(new Date());
+  if (now === today) return;
+  if (shown === today) shown = now;
+  today = now;
+  draw();
+}
+
+async function start(): Promise<void> {
+  await askPersist();
+  log = await loadAll();
+  lastMs = log.reduce((m, e) => Math.max(m, Date.parse(e.t)), 0);
+  draw();
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) checkToday();
+  });
+  if ("serviceWorker" in navigator) await navigator.serviceWorker.register("sw.js");
+}
+
+void start();
