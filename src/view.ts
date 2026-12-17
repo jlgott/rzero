@@ -175,8 +175,14 @@ function rowItem(row: Row, critical: boolean, readOnly: boolean, tag: string | n
 
 // The row becomes a text field, with one quiet line: done · again · critical · retire.
 function openEditor(item: HTMLElement, row: Row, critical: boolean, h: Handlers): void {
-  const input = el("input", "edit");
+  const input = el("textarea", "edit");
+  input.rows = 1;
   input.value = fullText(row);
+  const grow = () => {
+    input.style.height = "auto";
+    input.style.height = `${input.scrollHeight}px`;
+  };
+  input.oninput = grow;
   let finished = false; // set once an action or the edit is sent, so blur does nothing more
 
   const finish = (actions: readonly Action[]) => {
@@ -216,12 +222,16 @@ function openEditor(item: HTMLElement, row: Row, critical: boolean, h: Handlers)
     finish(changed ? [{ kind: "Edited", task, text }] : []);
   };
   input.onkeydown = (event) => {
-    if (event.key === "Enter") input.blur();
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      input.blur();
+    }
     if (event.key === "Escape") finish([]);
   };
 
   item.replaceChildren(input, actions);
   input.focus();
+  grow();
 }
 
 // ---------- retired page ----------

@@ -35,9 +35,9 @@ body {
   -webkit-text-size-adjust: 100%;
 }
 
-button, input { font: inherit; color: inherit; background: none; border: 0; border-radius: 0; margin: 0; }
+button, input, textarea { font: inherit; color: inherit; background: none; border: 0; border-radius: 0; margin: 0; }
 button { cursor: pointer; padding: 0; text-align: inherit; }
-input { outline: none; -webkit-appearance: none; appearance: none; }
+input, textarea { outline: none; -webkit-appearance: none; appearance: none; }
 ul { list-style: none; margin: 0; padding: 0; }
 
 .page {
@@ -127,17 +127,20 @@ header { position: relative; display: flex; align-items: center; justify-content
 
 .mark {
   flex: 1;
+  min-width: 0;
   min-height: 54px;
   display: flex;
   align-items: baseline;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 0 8px;
   padding: 14px 0;
+  text-align: left;
 }
 
-.text { overflow-wrap: anywhere; }
+.text { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .tag {
+  flex: none;
   align-self: stretch;
   display: flex;
   align-items: center;
@@ -166,7 +169,7 @@ header { position: relative; display: flex; align-items: center; justify-content
 
 .row.done, .row.worked { color: var(--faint); opacity: 0.75; }
 .row.done .text, .row.worked .text { text-decoration: line-through; text-decoration-thickness: 1px; text-decoration-color: var(--faint); }
-.row.worked .text::after { content: "  ↓"; text-decoration: none; display: inline-block; margin-left: 6px; font-size: 14px; }
+.row.worked .mark::after { content: "  ↓"; text-decoration: none; display: inline-block; margin-left: 6px; font-size: 14px; }
 
 /* ---- editing a line ---- */
 
@@ -175,6 +178,10 @@ header { position: relative; display: flex; align-items: center; justify-content
   min-height: 46px;
   width: 100%;
   padding: 10px 0 2px;
+  line-height: 1.4;
+  resize: none;
+  overflow: hidden;
+  display: block;
   border-bottom: 1px solid var(--ink);
   caret-color: var(--seal);
 }
