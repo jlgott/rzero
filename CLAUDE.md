@@ -24,10 +24,10 @@ Every line of the log is one event: `{"id", "t", "device", "action", ...fields}`
 - `Marked {task}` / `Unmarked {task}` — low-resistance marks; they only count on the day they were made.
 - `MadeCritical {task}` / `MadeGeneral {task}` — critical stays until the user moves it back.
 - `Completed {task}` — done; stays in that day's record, never carried forward.
-- `WorkedOn {task, next, text}` — partial progress: the original is kept in the day's record as worked on; a new task `next` with the remaining work goes to the bottom of the active list.
+- `WorkedOn {task}` — partial progress: the original is marked off (kept in the day's record as worked on, never carried forward). The rewrite is simply a new `Added` with the remaining work, at the bottom. No link between them.
 - `Retired {task}` / `Restored {task}` — manual soft delete and restore (restored goes to the bottom).
 
-Derived, never stored: the day's list (critical on top, then general in order), rollover (what is active at the start of a day), automatic retirement (a non-critical task with no `Added`/`WorkedOn`/`Restored` for `retire_after_days`, default 14), cleared marks.
+Derived, never stored: the day's list (critical on top, then general in order), rollover (what is active at the start of a day), automatic retirement (a non-critical task with no `Added`/`Restored` for `retire_after_days`, default 14), cleared marks.
 
 ## Sync
 
