@@ -39,7 +39,7 @@ document.addEventListener("pointerdown", (event) => {
   if (unfolded === null || inRow || last === null) return;
   unfolded = null;
   draw(last.root, last.screen, last.h);
-});
+}, true); // capture phase: check before any handler changes the DOM
 
 function unfold(task: string): void {
   if (last === null) return;
@@ -198,7 +198,7 @@ function rowItem(row: Row, critical: boolean, readOnly: boolean, tag: string | n
     return item;
   }
   item.classList.add("unfolded");
-  const full = el("button", "full", fullText(row));
+  const full = el("button", "full", row.text);
   full.type = "button";
   full.onclick = () => openEditor(item, row, critical, h, false);
   const task = row.task;
@@ -209,7 +209,12 @@ function rowItem(row: Row, critical: boolean, readOnly: boolean, tag: string | n
     ["retire", () => h.send([{ kind: "Retired", task }])],
   ];
   const body = el("div", "unfold");
-  body.append(full, wordsLine(words));
+  const line = el("div", "actions");
+  words.forEach(([word, run], i) => {
+    if (i > 0) line.append(" · ");
+    line.append(button(word, "", run)); // plain click: iOS opens the keyboard for focus() inside a click
+  });
+  body.append(full, line);
   item.append(dot, ...tagged, body);
   return item;
 }
