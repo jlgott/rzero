@@ -103,6 +103,7 @@ async function importLog() {
         const fresh = events.filter((e) => !known.has(e.id));
         await append(fresh);
         log = merge(log, fresh);
+        lastMs = fresh.reduce((m, e) => Math.max(m, Date.parse(e.t)), lastMs);
         const more = skipped > 0 ? `, skipped ${skippedText(skipped)}` : "";
         message = `Imported ${plural(fresh.length, "new event")}${more}.`;
     }
