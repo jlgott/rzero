@@ -48,7 +48,7 @@ All TypeScript, strict mode, no framework, no runtime dependencies. The only WAS
 - `src/view.ts` — turn a `DayView` into DOM; buttons call back with an `Action`. All styling is CSS; no rules live here.
 - `src/main.ts` — wiring only: load log, render, on action -> make event (id, t, day, device) -> append -> re-render.
 - `web/index.html`, `web/style.css` — hand-written, copied to `docs/` by the build.
-- `test/core.test.ts` — a few `node --test` checks on `core.ts` only.
+- `test/core.test.ts`, `test/files.test.ts` — a few `node --test` checks on `core.ts` and `files.ts`.
 - `Dockerfile`, `build.ps1` — the only way to build (TypeScript, tests) inside Docker; `docs/` is the GitHub Pages output and is committed.
 
 The UI side changes often (style, layout); the rules side rarely. Style work never touches `core.ts`.

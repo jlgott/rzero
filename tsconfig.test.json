@@ -4,10 +4,10 @@
     "target": "ES2022",
     "module": "ES2022",
     "moduleResolution": "bundler",
-    "lib": ["ES2022"],
+    "lib": ["ES2022", "DOM"],
     "types": ["node"],
     "rootDir": ".",
     "outDir": "out/test"
   },
-  "include": ["src/core.ts", "test/core.test.ts"]
+  "include": ["src/core.ts", "src/files.ts", "test/core.test.ts", "test/files.test.ts"]
 }
