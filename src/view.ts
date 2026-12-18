@@ -33,10 +33,12 @@ export function render(root: HTMLElement, screen: Screen, h: Handlers): void {
   draw(root, screen, h);
 }
 
-// Tapping anywhere outside a row folds the unfolded row. Nothing is sent.
+// Tapping anywhere outside a row folds the unfolded row. An edit in progress is saved by its own blur.
 document.addEventListener("pointerdown", (event) => {
   const inRow = event.target instanceof Element && event.target.closest("li.row") !== null;
   if (unfolded === null || inRow || last === null) return;
+  const active = document.activeElement;
+  if (active instanceof HTMLTextAreaElement && active.classList.contains("edit")) active.blur(); // its onblur saves the edit first
   unfolded = null;
   draw(last.root, last.screen, last.h);
 }, true); // capture phase: check before any handler changes the DOM
