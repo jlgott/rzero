@@ -80,7 +80,7 @@ export function exportFile(log: readonly Event[], device: string, day: string): 
   link.href = URL.createObjectURL(blob);
   link.download = `rzero-${device}-${day}.jsonl`;
   link.click();
-  URL.revokeObjectURL(link.href);
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000); // not at once: the download may still be reading it
 }
 
 // Let the user pick a .jsonl file. Gives what is in it (undefined if cancelled).
