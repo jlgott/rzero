@@ -40,7 +40,7 @@ export type Task = {
   readonly close?: Close;
   readonly closeDay: string; // day of the close
   readonly markDay?: string; // day of the latest Marked; none if unmarked
-  readonly anchorDay: string; // day of the last Added/Restored
+  readonly anchorDay: string; // day of the last Added/Restored/MadeGeneral/Undone
   readonly seq: number; // list position: bigger = lower in the list
 };
 
@@ -103,13 +103,13 @@ export function update(state: State, event: Event): State {
     case "MadeCritical":
       return change(state, a.task, { critical: true });
     case "MadeGeneral":
-      return change(state, a.task, { critical: false });
+      return change(state, a.task, { critical: false, anchorDay: day });
     case "Completed":
       return change(state, a.task, { close: "done", closeDay: day });
     case "WorkedOn":
       return change(state, a.task, { close: "worked", closeDay: day });
     case "Undone":
-      return change(state, a.task, { close: undefined, closeDay: "" });
+      return change(state, a.task, { close: undefined, closeDay: "", anchorDay: day });
     case "Retired":
       return change(state, a.task, { close: "retired", closeDay: day });
     case "Restored":

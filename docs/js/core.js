@@ -37,13 +37,13 @@ export function update(state, event) {
         case "MadeCritical":
             return change(state, a.task, { critical: true });
         case "MadeGeneral":
-            return change(state, a.task, { critical: false });
+            return change(state, a.task, { critical: false, anchorDay: day });
         case "Completed":
             return change(state, a.task, { close: "done", closeDay: day });
         case "WorkedOn":
             return change(state, a.task, { close: "worked", closeDay: day });
         case "Undone":
-            return change(state, a.task, { close: undefined, closeDay: "" });
+            return change(state, a.task, { close: undefined, closeDay: "", anchorDay: day });
         case "Retired":
             return change(state, a.task, { close: "retired", closeDay: day });
         case "Restored":

@@ -118,3 +118,11 @@ test("retired list: newest first, with the day each was retired", () => {
   assert.deepEqual(texts(retired), ["auto", "hand"]);
   assert.deepEqual(retired.map((r) => r.retiredOn), ["2026-03-16", "2026-03-12"]);
 });
+
+test("moving a long-critical task back to general restarts the retire count", () => {
+  const log = [
+    add("2026-01-01", "a"), ev("2026-01-01", { kind: "MadeCritical", task: "a" }),
+    ev("2026-01-31", { kind: "MadeGeneral", task: "a" }),
+  ];
+  assert.deepEqual(texts(view(log, "2026-02-01").general), ["a"]);
+});

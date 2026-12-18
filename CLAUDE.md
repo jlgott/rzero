@@ -30,7 +30,7 @@ Every line of the log is one event: `{"id", "t", "day", "device", "action", ...f
 
 Projects: a project is a tag. A task whose text starts with `[Xmas]` or `Xmas: ` carries the tag `Xmas`; `core.ts` parses it from the text (`Row.tag`), and the tag is not stored apart. A tagged task is just a task: same order, same lifecycle. There are no subtasks.
 
-Derived, never stored: the day's list (critical on top, then general in order), rollover (what is active at the start of a day), automatic retirement (a non-critical task with no `Added`/`Restored` for `retire_after_days`, default 14), cleared marks.
+Derived, never stored: the day's list (critical on top, then general in order), rollover (what is active at the start of a day), automatic retirement (a non-critical task with no `Added`/`Restored`/`MadeGeneral`/`Undone` for `retire_after_days`, default 14), cleared marks.
 
 ## Sync
 
