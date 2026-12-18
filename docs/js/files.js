@@ -13,6 +13,16 @@ export function toJsonl(log) {
 function isRecord(x) {
     return typeof x === "object" && x !== null;
 }
+// A day like 2026-02-28: right shape and a real calendar date.
+function isDay(day) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day))
+        return false;
+    const date = new Date(`${day}T00:00:00Z`);
+    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === day;
+}
+function isTime(t) {
+    return !Number.isNaN(Date.parse(t));
+}
 // A line to an event, or undefined if it is not a valid event.
 export function fromLine(line) {
     let raw;
@@ -29,6 +39,8 @@ export function fromLine(line) {
         return undefined;
     if (typeof day !== "string" || typeof device !== "string")
         return undefined;
+    if (!isDay(day) || !isTime(t))
+        return undefined;
     if (typeof action !== "string" || !kinds.includes(action))
         return undefined;
     if (typeof fields.task !== "string")
@@ -41,12 +53,17 @@ export function fromLine(line) {
 }
 export function fromJsonl(text) {
     const events = [];
+    let skipped = 0;
     for (const line of text.split("\n")) {
-        const event = line.trim() === "" ? undefined : fromLine(line);
-        if (event !== undefined)
+        if (line.trim() === "")
+            continue;
+        const event = fromLine(line);
+        if (event === undefined)
+            skipped += 1;
+        else
             events.push(event);
     }
-    return events;
+    return { events, skipped };
 }
 // Download the whole log as a file.
 export function exportFile(log, device, day) {
@@ -57,7 +74,7 @@ export function exportFile(log, device, day) {
     link.click();
     URL.revokeObjectURL(link.href);
 }
-// Let the user pick a .jsonl file. Gives the events in it (empty if cancelled).
+// Let the user pick a .jsonl file. Gives what is in it (undefined if cancelled).
 export function importFile() {
     return new Promise((resolve) => {
         const input = document.createElement("input");
@@ -65,9 +82,9 @@ export function importFile() {
         input.accept = ".jsonl,.json,.txt,application/x-ndjson,text/plain";
         input.onchange = async () => {
             const file = input.files?.[0];
-            resolve(file === undefined ? [] : fromJsonl(await file.text()));
+            resolve(file === undefined ? undefined : fromJsonl(await file.text()));
         };
-        input.addEventListener("cancel", () => resolve([]));
+        input.addEventListener("cancel", () => resolve(undefined));
         input.click();
     });
 }

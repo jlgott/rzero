@@ -81,14 +81,30 @@ async function send(actions) {
     }
     draw();
 }
+function plural(n, word) {
+    return `${n} ${word}${n === 1 ? "" : "s"}`;
+}
+function skippedText(skipped) {
+    return plural(skipped, "bad line");
+}
 async function importLog() {
-    const incoming = await importFile();
+    const imported = await importFile();
+    if (imported === undefined)
+        return;
+    const { events, skipped } = imported;
+    if (events.length === 0) {
+        const more = skipped > 0 ? ` Skipped ${skippedText(skipped)}.` : "";
+        message = `Nothing imported: no valid lines found.${more}`;
+        draw();
+        return;
+    }
     try {
         const known = new Set(log.map((e) => e.id));
-        const fresh = incoming.filter((e) => !known.has(e.id));
+        const fresh = events.filter((e) => !known.has(e.id));
         await append(fresh);
         log = merge(log, fresh);
-        message = `Imported ${fresh.length} new event${fresh.length === 1 ? "" : "s"}.`;
+        const more = skipped > 0 ? `, skipped ${skippedText(skipped)}` : "";
+        message = `Imported ${plural(fresh.length, "new event")}${more}.`;
     }
     catch {
         message = SAVE_FAILED;

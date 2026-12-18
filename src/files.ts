@@ -21,6 +21,17 @@ function isRecord(x: unknown): x is Record<string, unknown> {
   return typeof x === "object" && x !== null;
 }
 
+// A day like 2026-02-28: right shape and a real calendar date.
+function isDay(day: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+  const date = new Date(`${day}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === day;
+}
+
+function isTime(t: string): boolean {
+  return !Number.isNaN(Date.parse(t));
+}
+
 // A line to an event, or undefined if it is not a valid event.
 export function fromLine(line: string): Event | undefined {
   let raw: unknown;
@@ -33,6 +44,7 @@ export function fromLine(line: string): Event | undefined {
   const { id, t, day, device, action, ...fields } = raw;
   if (typeof id !== "string" || typeof t !== "string") return undefined;
   if (typeof day !== "string" || typeof device !== "string") return undefined;
+  if (!isDay(day) || !isTime(t)) return undefined;
   if (typeof action !== "string" || !kinds.includes(action)) return undefined;
   if (typeof fields.task !== "string") return undefined;
   const wantsText = action === "Added" || action === "Edited";
@@ -41,13 +53,22 @@ export function fromLine(line: string): Event | undefined {
   return { id, t, day, device, action: parsed };
 }
 
-export function fromJsonl(text: string): readonly Event[] {
+// What a file gave: the valid events, and how many non-blank lines were bad.
+export type Imported = {
+  readonly events: readonly Event[];
+  readonly skipped: number;
+};
+
+export function fromJsonl(text: string): Imported {
   const events: Event[] = [];
+  let skipped = 0;
   for (const line of text.split("\n")) {
-    const event = line.trim() === "" ? undefined : fromLine(line);
-    if (event !== undefined) events.push(event);
+    if (line.trim() === "") continue;
+    const event = fromLine(line);
+    if (event === undefined) skipped += 1;
+    else events.push(event);
   }
-  return events;
+  return { events, skipped };
 }
 
 // Download the whole log as a file.
@@ -60,17 +81,17 @@ export function exportFile(log: readonly Event[], device: string, day: string): 
   URL.revokeObjectURL(link.href);
 }
 
-// Let the user pick a .jsonl file. Gives the events in it (empty if cancelled).
-export function importFile(): Promise<readonly Event[]> {
+// Let the user pick a .jsonl file. Gives what is in it (undefined if cancelled).
+export function importFile(): Promise<Imported | undefined> {
   return new Promise((resolve) => {
     const input = document.createElement("input");
     input.type = "file";
     input.accept = ".jsonl,.json,.txt,application/x-ndjson,text/plain";
     input.onchange = async () => {
       const file = input.files?.[0];
-      resolve(file === undefined ? [] : fromJsonl(await file.text()));
+      resolve(file === undefined ? undefined : fromJsonl(await file.text()));
     };
-    input.addEventListener("cancel", () => resolve([]));
+    input.addEventListener("cancel", () => resolve(undefined));
     input.click();
   });
 }
