@@ -52,7 +52,7 @@ function draw(): void {
       goToday: leaveRetired,
       setTag: (next) => { tag = next; draw(); },
       toggleRetired: () => (showRetired ? leaveRetired() : enterRetired()),
-      doExport: () => exportFile(log, device, today),
+      doExport,
       doImport: importLog,
     },
   );
@@ -107,6 +107,16 @@ function plural(n: number, word: string): string {
 
 function skippedText(skipped: number): string {
   return plural(skipped, "bad line");
+}
+
+// Export what is on disk now, so events from a second tab are in the file.
+async function doExport(): Promise<void> {
+  try {
+    exportFile(await loadAll(), device, today);
+  } catch {
+    message = "Could not read the data to export.";
+    draw();
+  }
 }
 
 async function importLog(): Promise<void> {
