@@ -66,10 +66,11 @@ function makeEvent(action) {
     lastMs = Math.max(Date.now(), lastMs + 1);
     return {
         id: crypto.randomUUID(), t: new Date(lastMs).toISOString(),
-        day: localDay(new Date()), device, action,
+        day: today, device, action,
     };
 }
 async function send(actions) {
+    checkToday();
     try {
         const events = actions.map(makeEvent);
         await append(events);
