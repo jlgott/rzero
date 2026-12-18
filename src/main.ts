@@ -78,6 +78,8 @@ function go(day: string): void {
 
 // ---------- actions -> events ----------
 
+const SAVE_FAILED = "Could not save. Nothing was changed.";
+
 function makeEvent(action: Action): Event {
   lastMs = Math.max(Date.now(), lastMs + 1);
   return {
@@ -87,20 +89,28 @@ function makeEvent(action: Action): Event {
 }
 
 async function send(actions: readonly Action[]): Promise<void> {
-  const events = actions.map(makeEvent);
-  await append(events);
-  log = merge(log, events);
-  message = "";
+  try {
+    const events = actions.map(makeEvent);
+    await append(events);
+    log = merge(log, events);
+    message = "";
+  } catch {
+    message = SAVE_FAILED;
+  }
   draw();
 }
 
 async function importLog(): Promise<void> {
   const incoming = await importFile();
-  const known = new Set(log.map((e) => e.id));
-  const fresh = incoming.filter((e) => !known.has(e.id));
-  await append(fresh);
-  log = merge(log, fresh);
-  message = `Imported ${fresh.length} new event${fresh.length === 1 ? "" : "s"}.`;
+  try {
+    const known = new Set(log.map((e) => e.id));
+    const fresh = incoming.filter((e) => !known.has(e.id));
+    await append(fresh);
+    log = merge(log, fresh);
+    message = `Imported ${fresh.length} new event${fresh.length === 1 ? "" : "s"}.`;
+  } catch {
+    message = SAVE_FAILED;
+  }
   draw();
 }
 

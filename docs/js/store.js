@@ -17,23 +17,32 @@ export async function askPersist() {
 }
 export async function loadAll() {
     const db = await open();
-    const stored = await new Promise((resolve, reject) => {
-        const request = db.transaction(STORE).objectStore(STORE).getAll();
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-    });
-    db.close();
-    return merge(stored, []);
+    try {
+        const stored = await new Promise((resolve, reject) => {
+            const request = db.transaction(STORE).objectStore(STORE).getAll();
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+        });
+        return merge(stored, []);
+    }
+    finally {
+        db.close();
+    }
 }
 // Add events (never change or delete old ones).
 export async function append(events) {
     const db = await open();
-    await new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE, "readwrite");
-        for (const e of events)
-            tx.objectStore(STORE).put(e);
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error);
-    });
-    db.close();
+    try {
+        await new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE, "readwrite");
+            for (const e of events)
+                tx.objectStore(STORE).put(e);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+            tx.onabort = () => reject(tx.error);
+        });
+    }
+    finally {
+        db.close();
+    }
 }

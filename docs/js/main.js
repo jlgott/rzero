@@ -61,6 +61,7 @@ function go(day) {
     draw();
 }
 // ---------- actions -> events ----------
+const SAVE_FAILED = "Could not save. Nothing was changed.";
 function makeEvent(action) {
     lastMs = Math.max(Date.now(), lastMs + 1);
     return {
@@ -69,19 +70,29 @@ function makeEvent(action) {
     };
 }
 async function send(actions) {
-    const events = actions.map(makeEvent);
-    await append(events);
-    log = merge(log, events);
-    message = "";
+    try {
+        const events = actions.map(makeEvent);
+        await append(events);
+        log = merge(log, events);
+        message = "";
+    }
+    catch {
+        message = SAVE_FAILED;
+    }
     draw();
 }
 async function importLog() {
     const incoming = await importFile();
-    const known = new Set(log.map((e) => e.id));
-    const fresh = incoming.filter((e) => !known.has(e.id));
-    await append(fresh);
-    log = merge(log, fresh);
-    message = `Imported ${fresh.length} new event${fresh.length === 1 ? "" : "s"}.`;
+    try {
+        const known = new Set(log.map((e) => e.id));
+        const fresh = incoming.filter((e) => !known.has(e.id));
+        await append(fresh);
+        log = merge(log, fresh);
+        message = `Imported ${fresh.length} new event${fresh.length === 1 ? "" : "s"}.`;
+    }
+    catch {
+        message = SAVE_FAILED;
+    }
     draw();
 }
 // ---------- start ----------
