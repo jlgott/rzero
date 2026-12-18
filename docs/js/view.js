@@ -123,6 +123,7 @@ function addLine(h) {
         const text = critical ? raw.slice(2).trim() : raw;
         if (text === "")
             return;
+        input.value = ""; // so a fast second Enter finds it empty and adds nothing
         const task = h.newId();
         const added = { kind: "Added", task, text };
         h.send(critical ? [added, { kind: "MadeCritical", task }] : [added]);
