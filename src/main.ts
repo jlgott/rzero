@@ -155,15 +155,21 @@ function checkToday(): void {
 }
 
 async function start(): Promise<void> {
-  const persisted = await askPersist();
-  log = await loadAll();
-  lastMs = log.reduce((m, e) => Math.max(m, Date.parse(e.t)), 0);
-  if (!persisted) message = "Browser may clear your data. Export often.";
+  if ("serviceWorker" in navigator) void navigator.serviceWorker.register("sw.js").catch(() => undefined);
+  try {
+    const persisted = await askPersist();
+    log = await loadAll();
+    lastMs = log.reduce((m, e) => Math.max(m, Date.parse(e.t)), 0);
+    if (!persisted) message = "Browser may clear your data. Export often.";
+  } catch {
+    message = "Could not open the saved data. Reload the app.";
+    draw();
+    return;
+  }
   draw();
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) checkToday();
   });
-  if ("serviceWorker" in navigator) await navigator.serviceWorker.register("sw.js");
 }
 
 void start();
