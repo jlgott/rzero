@@ -52,3 +52,13 @@ test("a file with no valid line gives no events and the right count", () => {
   const got = fromJsonl("nope\n{}\n[1]\n");
   assert.deepEqual(got, { events: [], skipped: 3 });
 });
+
+test("only the app's own UTC time format is accepted", () => {
+  const got = fromJsonl([
+    good("1"),
+    bad({ t: "2026-12-18T20:00:00+10:00" }),
+    bad({ t: "2026-12-18T10:00:00Z" }),
+  ].join("\n"));
+  assert.equal(got.events.length, 1);
+  assert.equal(got.skipped, 2);
+});

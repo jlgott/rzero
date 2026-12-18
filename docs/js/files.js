@@ -20,8 +20,10 @@ function isDay(day) {
     const date = new Date(`${day}T00:00:00Z`);
     return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === day;
 }
+// Only the app's own format: UTC ISO with milliseconds, so the sort by `t` is sound.
 function isTime(t) {
-    return !Number.isNaN(Date.parse(t));
+    const ms = Date.parse(t);
+    return !Number.isNaN(ms) && new Date(ms).toISOString() === t;
 }
 // A line to an event, or undefined if it is not a valid event.
 export function fromLine(line) {
