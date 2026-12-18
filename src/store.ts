@@ -15,8 +15,10 @@ function open(): Promise<IDBDatabase> {
 }
 
 // Ask the browser not to clear our data.
-export async function askPersist(): Promise<void> {
-  if (navigator.storage?.persist) await navigator.storage.persist();
+// Gives true if the browser agreed, false if it refused or cannot.
+export async function askPersist(): Promise<boolean> {
+  if (!navigator.storage?.persist) return false;
+  return navigator.storage.persist();
 }
 
 export async function loadAll(): Promise<readonly Event[]> {

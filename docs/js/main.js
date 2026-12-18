@@ -123,9 +123,11 @@ function checkToday() {
     draw();
 }
 async function start() {
-    await askPersist();
+    const persisted = await askPersist();
     log = await loadAll();
     lastMs = log.reduce((m, e) => Math.max(m, Date.parse(e.t)), 0);
+    if (!persisted)
+        message = "Browser may clear your data. Export often.";
     draw();
     document.addEventListener("visibilitychange", () => {
         if (!document.hidden)

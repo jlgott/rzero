@@ -11,9 +11,11 @@ function open() {
     });
 }
 // Ask the browser not to clear our data.
+// Gives true if the browser agreed, false if it refused or cannot.
 export async function askPersist() {
-    if (navigator.storage?.persist)
-        await navigator.storage.persist();
+    if (!navigator.storage?.persist)
+        return false;
+    return navigator.storage.persist();
 }
 export async function loadAll() {
     const db = await open();
