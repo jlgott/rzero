@@ -2,8 +2,11 @@
 import { addDays, dayView, defaultSettings, merge, stamp } from "./core.js";
 import type { Action, Event, Settings } from "./core.js";
 import { append, askPersist, loadAll } from "./store.js";
-import { exportFile, importFile } from "./files.js";
+import { exportFile, fromJsonl, importFile, toJsonl } from "./files.js";
 import { render } from "./view.js";
+import { fileName, toPull, toPush } from "./sync.js";
+import { get, isSyncProblem, list, loadConfig, parseCode, put, saveConfig } from "./github.js";
+import type { SyncConfig } from "./github.js";
 
 // ---------- edges: clock, device, settings ----------
 
@@ -53,6 +56,7 @@ function draw(): void {
       toggleRetired: () => (showRetired ? leaveRetired() : enterRetired()),
       doExport,
       doImport: importLog,
+      doSync,
     },
   );
 }
@@ -101,6 +105,7 @@ async function send(actions: readonly Action[]): Promise<void> {
     await append(events);
     log = merge(log, events);
     message = "";
+    syncSoon();
   } catch {
     message = SAVE_FAILED;
   }
@@ -148,6 +153,80 @@ async function importLog(): Promise<void> {
   draw();
 }
 
+// ---------- sync ----------
+
+let syncing = false;
+let syncAuthFailed = false;
+let syncTimer: number | undefined;
+
+// Pull the files that hold events we lack, then push our own new events as one new file.
+async function syncOnce(config: SyncConfig): Promise<{ readonly pulled: number; readonly pushed: number }> {
+  const paths = await list(config);
+  const disk = await loadAll();
+  const known = new Set(disk.map((e) => e.id));
+  let pulled = 0;
+  for (const path of toPull(paths, disk)) {
+    const fresh = fromJsonl(await get(config, path)).events.filter((e) => !known.has(e.id));
+    await append(fresh);
+    for (const e of fresh) known.add(e.id);
+    pulled += fresh.length;
+  }
+  const disk2 = await loadAll();
+  const mine = toPush(paths, disk2, device);
+  const first = mine[0];
+  const last = mine[mine.length - 1];
+  if (first !== undefined && last !== undefined) {
+    await put(config, fileName({ device, from: first.seq, to: last.seq }), toJsonl(mine));
+  }
+  log = disk2;
+  return { pulled, pushed: mine.length };
+}
+
+async function sync(manual: boolean): Promise<void> {
+  const config = loadConfig();
+  if (config === undefined || syncing) return;
+  syncing = true;
+  try {
+    const { pulled, pushed } = await syncOnce(config);
+    syncAuthFailed = false;
+    if (manual) message = `Synced: ${pulled} new, ${pushed} sent.`;
+  } catch (problem) {
+    if (isSyncProblem(problem) && problem.kind === "auth") {
+      syncAuthFailed = true;
+      message = "Sync stopped. A new token is needed: tap sync.";
+    } else if (manual) {
+      message = "Could not sync. Will try again.";
+    }
+  }
+  syncing = false;
+  draw();
+}
+
+// A moment after a send, push once, however many taps came before.
+function syncSoon(): void {
+  window.clearTimeout(syncTimer);
+  syncTimer = window.setTimeout(() => void sync(false), 3000);
+}
+
+// The menu word: ask for a pairing code if there is none or the token was refused; else sync now.
+function doSync(): void {
+  if (loadConfig() !== undefined && !syncAuthFailed) {
+    void sync(true);
+    return;
+  }
+  const answer = window.prompt("Pairing code (owner/repo token):");
+  if (answer === null) return;
+  const config = parseCode(answer);
+  if (config === undefined) {
+    message = "That pairing code is not valid.";
+    draw();
+    return;
+  }
+  saveConfig(config);
+  syncAuthFailed = false;
+  void sync(true);
+}
+
 // ---------- start ----------
 
 // A new day: move to it, unless the user was browsing an older day.
@@ -172,8 +251,13 @@ async function start(): Promise<void> {
   }
   draw();
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) checkToday();
+    if (!document.hidden) {
+      checkToday();
+      void sync(false);
+    }
   });
+  window.addEventListener("online", () => void sync(false));
+  void sync(false);
 }
 
 void start();

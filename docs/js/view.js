@@ -79,11 +79,11 @@ function header(screen, h) {
         bar.append(el("p", "message", screen.message));
     return bar;
 }
-// retired · export · import
+// retired · export · import · sync
 function menuWords(h) {
     const words = el("div", "words");
     words.hidden = true;
-    const list = [["retired", h.toggleRetired], ["export", h.doExport], ["import", h.doImport]];
+    const list = [["retired", h.toggleRetired], ["export", h.doExport], ["import", h.doImport], ["sync", h.doSync]];
     list.forEach(([word, run], i) => {
         if (i > 0)
             words.append(" · ");

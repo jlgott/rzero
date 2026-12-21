@@ -13,6 +13,7 @@ export type Handlers = {
   readonly toggleRetired: () => void;
   readonly doExport: () => void;
   readonly doImport: () => void;
+  readonly doSync: () => void;
 };
 
 export type Screen = {
@@ -110,11 +111,11 @@ function header(screen: Screen, h: Handlers): HTMLElement {
   return bar;
 }
 
-// retired · export · import
+// retired · export · import · sync
 function menuWords(h: Handlers): HTMLElement {
   const words = el("div", "words");
   words.hidden = true;
-  const list: [string, () => void][] = [["retired", h.toggleRetired], ["export", h.doExport], ["import", h.doImport]];
+  const list: [string, () => void][] = [["retired", h.toggleRetired], ["export", h.doExport], ["import", h.doImport], ["sync", h.doSync]];
   list.forEach(([word, run], i) => {
     if (i > 0) words.append(" · ");
     words.append(button(word, "", run));
