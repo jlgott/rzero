@@ -1,6 +1,6 @@
 // Tiny offline cache: answer from the cache first, refresh the cache in the background.
 // The Docker build replaces the word after "rzero-" with a hash of all the files, so every change gets a new cache.
-const CACHE = "rzero-a9b3fa87c4e4";
+const CACHE = "rzero-9602337c61a9";
 const FILES = ["./", "index.html", "style.css", "manifest.json",
   "js/core.js", "js/store.js", "js/files.js", "js/view.js", "js/main.js"];
 
