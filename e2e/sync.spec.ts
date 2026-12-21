@@ -34,20 +34,13 @@ async function menu(page: Page, word: string): Promise<void> {
   await page.locator(".words").getByRole("button", { name: word, exact: true }).click();
 }
 
-// Tap "sync" and give the message it shows. If a background sync was running, no message comes: tap again.
+// Tap "sync" and give the message it shows.
 async function sync(dev: Dev): Promise<string> {
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    await dev.page.evaluate(() => document.querySelector("p.message")?.setAttribute("data-old", "1"));
-    await menu(dev.page, "sync");
-    const message = dev.page.locator("p.message:not([data-old])");
-    try {
-      await message.waitFor({ timeout: 4000 });
-      return (await message.textContent()) ?? "";
-    } catch {
-      // try again
-    }
-  }
-  throw new Error("sync showed no message");
+  await dev.page.evaluate(() => document.querySelector("p.message")?.setAttribute("data-old", "1"));
+  await menu(dev.page, "sync");
+  const message = dev.page.locator("p.message:not([data-old])");
+  await message.waitFor({ timeout: 8000 });
+  return (await message.textContent()) ?? "";
 }
 
 async function unfold(page: Page, text: string): Promise<void> {
@@ -302,4 +295,48 @@ test("10 cleared browser", async ({ browser }) => {
   await sync(b);
   await expect(b.page.locator("li.row")).toHaveCount(3);
   expect(await rows(b.page)).toEqual(await rows(a.page));
+});
+
+test("11 typing survives a background push", async ({ browser }) => {
+  const store = newStore();
+  const a = await device(browser, store);
+  await sync(a);
+  await addTask(a.page, "Pushed task"); // starts the 3 s push timer
+  const input = a.page.locator("form.add input");
+  await input.fill("half typed");
+  await expect.poll(() => store.files.size, { timeout: 8000 }).toBe(1);
+  await expect(input).toHaveValue("half typed");
+  await expect(input).toBeFocused();
+});
+
+test("12 typing survives a pull", async ({ browser }) => {
+  const store = newStore();
+  const a = await device(browser, store);
+  await sync(a);
+  const b = await device(browser, store);
+  await sync(b);
+  await addTask(b.page, "B task");
+  await sync(b);
+  const input = a.page.locator("form.add input");
+  await input.fill("half typed");
+  await a.page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect.poll(async () => (await saved(a.page)).some((e) => e.action.text === "B task"), { timeout: 8000 }).toBe(true);
+  await expect(input).toHaveValue("half typed");
+  await input.press("Enter");
+  await expect(row(a.page, "half typed")).toBeVisible();
+  await expect(row(a.page, "B task")).toBeVisible();
+});
+
+test("13 menu stays open during a background push", async ({ browser }) => {
+  const store = newStore();
+  const a = await device(browser, store);
+  await sync(a);
+  await addTask(a.page, "Pushed task");
+  await a.page.locator("button.menu").click();
+  await expect.poll(() => store.files.size, { timeout: 8000 }).toBe(1);
+  const syncWord = a.page.locator(".words").getByRole("button", { name: "sync", exact: true });
+  await expect(syncWord).toBeVisible();
+  await a.page.evaluate(() => document.querySelector("p.message")?.setAttribute("data-old", "1"));
+  await syncWord.click();
+  await expect(a.page.locator("p.message:not([data-old])")).toContainText("Synced:");
 });
