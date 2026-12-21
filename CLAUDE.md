@@ -1,6 +1,6 @@
 # rzero — rules for every agent
 
-A to-do app for the RZero method in `METHOD.md` (the user's spec: implement exactly that, nothing more). A static web app: works offline, keeps its log in the browser, export/import buttons. Used on an iPhone (Safari, added to the Home Screen), a home PC and a work PC, all in the browser. No server sees the data.
+A to-do app for the RZero method in `METHOD.md` (the user's spec: implement exactly that, nothing more). A static web app: works offline, keeps its log in the browser, export/import buttons. Used on an iPhone (Safari, added to the Home Screen), a home PC and a work PC, all in the browser. The data stays on the devices and, if sync is set up, in the user's own private GitHub repo.
 
 ## The one architecture rule: state + action -> new state (Elm style)
 
@@ -36,7 +36,12 @@ Derived, never stored: the day's list (critical on top, then general in order), 
 
 - Each device writes only its own events. Merging = union by `id`, then sort by (`n`, `device`, `id`). No conflicts by construction. `t` is a record only; the clock is never used for order.
 - v1: export downloads the log as `.jsonl`; import merges a file in. That is the manual sync and the backup.
-- Later, maybe: an encrypted relay. The app must not need to change for it.
+- v2: sync through a private GitHub data repo, with `fetch` only. GitHub is a dumb file store that only gets new files.
+- Layout: `log/<device>/<from>-<to>.jsonl`, e.g. `log/dev-3fa2/000041-000043.jsonl`: that device's events with `seq` from..to, 6 digits each, content = the `.jsonl` export format.
+- Files are written once and never changed or deleted. A device writes only in its own folder. No conflict rules, no merge logic: pulled events go through `merge`.
+- Pull = every file in the repo that holds a `seq` this log lacks (any device, our own too). Push = our events above the highest `to` in our own folder, as one new file.
+- The repo's file list is the only record of what was pushed. No local "sent" counter.
+- Files are plain text. Encryption could be added later, inside `github.ts` only.
 
 ## Language and layout (decided)
 
@@ -45,10 +50,12 @@ All TypeScript, strict mode, no framework, no runtime dependencies. The only WAS
 - `src/core.ts` — PURE rules: types (`Event`, `Action` union, `Settings`, `DayView`), `merge`, `dayView(log, day, settings)`. No DOM, no storage, no clock.
 - `src/store.ts` — IndexedDB: append one event, load all, ask `navigator.storage.persist()`.
 - `src/files.ts` — export the log as `.jsonl`, import a file (merge by `id`).
+- `src/sync.ts` — PURE: file names (`fileName`, `parseName`), `toPull` (paths holding a `seq` we lack), `toPush` (own events not yet in the repo).
+- `src/github.ts` — the only network edge: list, get and put files in the data repo with `fetch`; pairing code and token in localStorage.
 - `src/view.ts` — turn a `DayView` into DOM; buttons call back with an `Action`. All styling is CSS; no rules live here.
 - `src/main.ts` — wiring only: load log, render, on action -> make event (id, t, day, device) -> append -> re-render.
 - `web/index.html`, `web/style.css` — hand-written, copied to `docs/` by the build.
-- `test/core.test.ts`, `test/files.test.ts` — a few `node --test` checks on `core.ts` and `files.ts`.
+- `test/core.test.ts`, `test/files.test.ts`, `test/sync.test.ts` — a few `node --test` checks on `core.ts` and `files.ts`.
 - `Dockerfile`, `build.ps1` — the only way to build (TypeScript, tests) inside Docker; `docs/` is the GitHub Pages output and is committed.
 
 The UI side changes often (style, layout); the rules side rarely. Style work never touches `core.ts`.
@@ -61,7 +68,7 @@ The UI side changes often (style, layout); the rules side rarely. Style work nev
 
 ## Other rules
 
-- Fully offline after the first load. No network, no telemetry, no analytics.
+- Works fully offline after the first load. The only network use is sync with the user's data repo. No telemetry, no analytics.
 - Build and any downloads only inside Docker. Nothing installed on Windows.
 - Agents never open browsers or windows, and never send keystrokes. The user tests.
 - One change per commit. Commits use the neutral identity `rzero-dev <rzero-dev@localhost>`, `TZ=UTC`, no `Claude-Session` line. No personal info anywhere: this repo may go public.
