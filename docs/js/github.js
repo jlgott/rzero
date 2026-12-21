@@ -48,7 +48,7 @@ function headers(config, accept) {
 function check(response, fine) {
     if (response.ok || fine.includes(response.status))
         return;
-    const problem = { kind: response.status === 401 || response.status === 403 ? "auth" : "other" };
+    const problem = { kind: response.status === 401 || response.status === 403 || response.status === 404 ? "auth" : "other" };
     throw problem;
 }
 // "a/b c.jsonl" -> "a/b%20c.jsonl": each part encoded, the slashes kept.
@@ -59,13 +59,13 @@ function toBase64(text) {
     const bytes = new TextEncoder().encode(text);
     return btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(""));
 }
-// All file paths in the repo. An empty or missing repo gives [].
+// All file paths in the repo. An empty repo (409) gives []. A 404 is a wrong repo name or no access: "auth".
 export async function list(config) {
     const response = await fetch(`https://api.github.com/repos/${config.repo}/git/trees/HEAD?recursive=1`, {
         headers: headers(config, "application/vnd.github+json"),
         cache: "no-store",
     });
-    if (response.status === 409 || response.status === 404)
+    if (response.status === 409)
         return [];
     check(response, []);
     const body = (await response.json());

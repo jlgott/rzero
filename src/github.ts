@@ -3,7 +3,7 @@
 
 export type SyncConfig = { readonly repo: string; readonly token: string }; // repo is "owner/name"
 
-// What went wrong: "auth" = the token is refused; "other" = any other bad answer.
+// What went wrong: "auth" = the token or repo name is refused (401, 403, 404); "other" = any other bad answer.
 export type SyncProblem = { readonly kind: "auth" | "other" };
 
 export function isSyncProblem(x: unknown): x is SyncProblem {
@@ -53,7 +53,7 @@ function headers(config: SyncConfig, accept: string): Record<string, string> {
 // Stop with a typed problem on a bad answer. Statuses in `fine` are not bad.
 function check(response: Response, fine: readonly number[]): void {
   if (response.ok || fine.includes(response.status)) return;
-  const problem: SyncProblem = { kind: response.status === 401 || response.status === 403 ? "auth" : "other" };
+  const problem: SyncProblem = { kind: response.status === 401 || response.status === 403 || response.status === 404 ? "auth" : "other" };
   throw problem;
 }
 
@@ -69,13 +69,13 @@ function toBase64(text: string): string {
 
 type Tree = { readonly tree?: readonly { readonly path?: string; readonly type?: string }[] };
 
-// All file paths in the repo. An empty or missing repo gives [].
+// All file paths in the repo. An empty repo (409) gives []. A 404 is a wrong repo name or no access: "auth".
 export async function list(config: SyncConfig): Promise<readonly string[]> {
   const response = await fetch(`https://api.github.com/repos/${config.repo}/git/trees/HEAD?recursive=1`, {
     headers: headers(config, "application/vnd.github+json"),
     cache: "no-store",
   });
-  if (response.status === 409 || response.status === 404) return [];
+  if (response.status === 409) return [];
   check(response, []);
   const body = (await response.json()) as Tree;
   const paths: string[] = [];

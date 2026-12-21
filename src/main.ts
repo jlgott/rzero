@@ -198,7 +198,7 @@ async function sync(manual: boolean): Promise<void> {
   } catch (problem) {
     if (isSyncProblem(problem) && problem.kind === "auth") {
       syncAuthFailed = true;
-      message = "Sync stopped. A new token is needed: tap sync.";
+      message = "Sync stopped. Check the pairing code: tap sync.";
     } else if (manual) {
       message = "Could not sync. Will try again.";
     }
