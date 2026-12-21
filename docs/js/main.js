@@ -11,9 +11,10 @@ function localDay(date) {
     const dayOfMonth = String(date.getDate()).padStart(2, "0");
     return `${date.getFullYear()}-${month}-${dayOfMonth}`;
 }
-function loadDevice() {
+// The saved name, if this browser's log holds an event of it. Else a new device: new name.
+function loadDevice(log) {
     const saved = localStorage.getItem("rzero.device");
-    if (saved !== null)
+    if (saved !== null && log.some((e) => e.device === saved))
         return saved;
     const made = "dev-" + crypto.randomUUID().slice(0, 4);
     localStorage.setItem("rzero.device", made);
@@ -25,7 +26,7 @@ function loadSettings() {
 }
 // ---------- the app's few variables ----------
 const root = document.getElementById("app");
-const device = loadDevice();
+let device = ""; // set in start(), once the log is loaded
 const settings = loadSettings();
 let log = [];
 let today = localDay(new Date());
@@ -232,6 +233,7 @@ async function start() {
     try {
         const persisted = await askPersist();
         log = await loadAll();
+        device = loadDevice(log);
         if (!persisted)
             message = "Browser may clear your data. Export often.";
     }

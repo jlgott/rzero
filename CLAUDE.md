@@ -40,6 +40,7 @@ Derived, never stored: the day's list (critical on top, then general in order), 
 - Layout: `log/<device>/<from>-<to>.jsonl`, e.g. `log/dev-3fa2/000041-000043.jsonl`: that device's events with `seq` from..to, 6 digits each, content = the `.jsonl` export format.
 - Files are written once and never changed or deleted. A device writes only in its own folder. No conflict rules, no merge logic: pulled events go through `merge`.
 - Pull = every file in the repo that holds a `seq` this log lacks (any device, our own too). Push = our events above the highest `to` in our own folder, as one new file.
+- A browser whose saved log holds no event of its device name is a new device and gets a new name (else `seq` would restart at 1 and collide with files already in the repo).
 - The repo's file list is the only record of what was pushed. No local "sent" counter.
 - Files are plain text. Encryption could be added later, inside `github.ts` only.
 
