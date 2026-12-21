@@ -157,6 +157,7 @@ async function importLog(): Promise<void> {
 
 let syncing = false;
 let syncAuthFailed = false;
+let syncAgain = false; // a sync was asked for while one was running
 let syncTimer: number | undefined;
 
 // Pull the files that hold events we lack, then push our own new events as one new file.
@@ -184,7 +185,11 @@ async function syncOnce(config: SyncConfig): Promise<{ readonly pulled: number; 
 
 async function sync(manual: boolean): Promise<void> {
   const config = loadConfig();
-  if (config === undefined || syncing) return;
+  if (config === undefined) return;
+  if (syncing) {
+    syncAgain = true;
+    return;
+  }
   syncing = true;
   try {
     const { pulled, pushed } = await syncOnce(config);
@@ -200,6 +205,10 @@ async function sync(manual: boolean): Promise<void> {
   }
   syncing = false;
   draw();
+  if (syncAgain) {
+    syncAgain = false;
+    void sync(false);
+  }
 }
 
 // A moment after a send, push once, however many taps came before.
