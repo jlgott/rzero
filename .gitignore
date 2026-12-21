@@ -1,2 +1,4 @@
 node_modules/
 out/
+e2e/shots/
+e2e/node_modules/
