@@ -56,20 +56,28 @@ export function update(state, event) {
 }
 // ---------- merge ----------
 function compareEvents(a, b) {
-    if (a.t !== b.t)
-        return a.t < b.t ? -1 : 1;
+    if (a.n !== b.n)
+        return a.n < b.n ? -1 : 1;
     if (a.device !== b.device)
         return a.device < b.device ? -1 : 1;
     if (a.id !== b.id)
         return a.id < b.id ? -1 : 1;
     return 0;
 }
-// Union by id, sorted by (t, device, id).
+// Union by id, sorted by (n, device, id). The clock is never used for order.
 export function merge(a, b) {
     const byId = new Map();
     for (const e of [...a, ...b])
         byId.set(e.id, e);
     return [...byId.values()].sort(compareEvents);
+}
+// The numbers for the next event this device writes about `task`.
+export function stamp(log, device, task) {
+    const events = merge(log, []);
+    const n = events.reduce((m, e) => Math.max(m, e.n), 0) + 1;
+    const seq = events.reduce((m, e) => (e.device === device ? Math.max(m, e.seq) : m), 0) + 1;
+    const same = events.filter((e) => e.action.task === task);
+    return { n, seq, parent: same[same.length - 1]?.id ?? null };
 }
 // ---------- days ----------
 const msPerDay = 86_400_000;

@@ -20,7 +20,10 @@ export type Action =
 // One line of the log: who/when/which day, plus the action.
 export type Event = {
   readonly id: string; // unique, random
-  readonly t: string; // UTC ISO time
+  readonly n: number; // the counter: highest n this device had seen, plus 1. Gives the order.
+  readonly seq: number; // this device's own count: 1, 2, 3, no gaps
+  readonly parent: string | null; // the event on the same task that this one follows; null for the first
+  readonly t: string; // UTC ISO time. A record only; no rule reads it.
   readonly day: string; // local date YYYY-MM-DD when it happened
   readonly device: string;
   readonly action: Action;
@@ -124,17 +127,28 @@ export function update(state: State, event: Event): State {
 // ---------- merge ----------
 
 function compareEvents(a: Event, b: Event): number {
-  if (a.t !== b.t) return a.t < b.t ? -1 : 1;
+  if (a.n !== b.n) return a.n < b.n ? -1 : 1;
   if (a.device !== b.device) return a.device < b.device ? -1 : 1;
   if (a.id !== b.id) return a.id < b.id ? -1 : 1;
   return 0;
 }
 
-// Union by id, sorted by (t, device, id).
+// Union by id, sorted by (n, device, id). The clock is never used for order.
 export function merge(a: readonly Event[], b: readonly Event[]): readonly Event[] {
   const byId = new Map<string, Event>();
   for (const e of [...a, ...b]) byId.set(e.id, e);
   return [...byId.values()].sort(compareEvents);
+}
+
+export type Stamp = { readonly n: number; readonly seq: number; readonly parent: string | null };
+
+// The numbers for the next event this device writes about `task`.
+export function stamp(log: readonly Event[], device: string, task: string): Stamp {
+  const events = merge(log, []);
+  const n = events.reduce((m, e) => Math.max(m, e.n), 0) + 1;
+  const seq = events.reduce((m, e) => (e.device === device ? Math.max(m, e.seq) : m), 0) + 1;
+  const same = events.filter((e) => e.action.task === task);
+  return { n, seq, parent: same[same.length - 1]?.id ?? null };
 }
 
 // ---------- days ----------

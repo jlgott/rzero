@@ -4,8 +4,8 @@ const kinds = [
 ];
 export function toLine(event) {
     const { kind, ...fields } = event.action;
-    const { id, t, day, device } = event;
-    return JSON.stringify({ id, t, day, device, action: kind, ...fields });
+    const { id, n, seq, parent, t, day, device } = event;
+    return JSON.stringify({ id, n, seq, parent, t, day, device, action: kind, ...fields });
 }
 export function toJsonl(log) {
     return log.map((e) => toLine(e) + "\n").join("");
@@ -36,7 +36,7 @@ export function fromLine(line) {
     }
     if (!isRecord(raw))
         return undefined;
-    const { id, t, day, device, action, ...fields } = raw;
+    const { id, n, seq, parent, t, day, device, action, ...fields } = raw;
     if (typeof id !== "string" || typeof t !== "string")
         return undefined;
     if (typeof day !== "string" || typeof device !== "string")
@@ -51,7 +51,7 @@ export function fromLine(line) {
     if (wantsText && typeof fields.text !== "string")
         return undefined;
     const parsed = { ...fields, kind: action };
-    return { id, t, day, device, action: parsed };
+    return { id, n: Number(n), seq: Number(seq), parent: parent, t, day, device, action: parsed };
 }
 export function fromJsonl(text) {
     const events = [];

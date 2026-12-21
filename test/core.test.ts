@@ -1,14 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { defaultSettings, dayView, merge, parseTag } from "../src/core.js";
+import { defaultSettings, dayView, merge, parseTag, stamp } from "../src/core.js";
 import type { Action, Event } from "../src/core.js";
 
-// Make an event. A counter keeps `t` increasing, so the log order is the call order.
+// Make an event. A counter gives each one the next `n`, so the log order is the call order.
 let count = 0;
 function ev(day: string, action: Action, device = "dev-a"): Event {
   count += 1;
   const n = String(count).padStart(6, "0");
-  return { id: `id-${n}`, t: `${day}T10:00:00.${n}Z`, day, device, action };
+  return { id: `id-${n}`, n: count, seq: count, parent: null, t: `${day}T10:00:00.${n}Z`, day, device, action };
 }
 const add = (day: string, task: string) =>
   ev(day, { kind: "Added", task, text: task });
@@ -81,13 +81,26 @@ test("a leading [Tag] becomes the row's tag", () => {
   assert.deepEqual(texts(rows), ["buy gifts", "plain [not a tag]"]);
 });
 
-test("merge drops duplicate ids and sorts by time, device, id", () => {
+test("merge drops duplicate ids and sorts by n, device, id", () => {
   const x = ev("2026-03-01", { kind: "Added", task: "x", text: "x" }, "dev-b");
   const y = ev("2026-03-02", { kind: "Added", task: "y", text: "y" }, "dev-a");
-  const z = ev("2026-03-01", { kind: "Added", task: "z", text: "z" }, "dev-a");
+  const z = { ...ev("2026-03-01", { kind: "Added", task: "z", text: "z" }, "dev-a"), n: x.n };
   const merged = merge([y, x], [x, z]);
   assert.equal(merged.length, 3);
-  assert.deepEqual(merged.map((e) => e.id), [x.id, z.id, y.id]);
+  assert.deepEqual(merged.map((e) => e.id), [z.id, x.id, y.id]);
+});
+
+test("merge orders by n even when t says the opposite", () => {
+  const early = { ...ev("2026-03-01", { kind: "Added", task: "e", text: "e" }), n: 2, t: "2026-03-01T01:00:00.000Z" };
+  const late = { ...ev("2026-03-01", { kind: "Added", task: "l", text: "l" }), n: 1, t: "2026-03-01T23:00:00.000Z" };
+  assert.deepEqual(merge([early, late], []).map((e) => e.id), [late.id, early.id]);
+});
+
+test("stamp: empty log, a second device, a second event on the same task", () => {
+  assert.deepEqual(stamp([], "dev-a", "t1"), { n: 1, seq: 1, parent: null });
+  const first = { ...ev("2026-03-01", { kind: "Added", task: "t1", text: "t1" }), n: 1, seq: 1 };
+  assert.deepEqual(stamp([first], "dev-b", "t2"), { n: 2, seq: 1, parent: null });
+  assert.deepEqual(stamp([first], "dev-a", "t1"), { n: 2, seq: 2, parent: first.id });
 });
 
 test("undone: a crossed-off task is open again, in the same place", () => {

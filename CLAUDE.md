@@ -17,7 +17,7 @@ Don't break this rule unless there is a written reason here why it cannot work.
 
 ## Events (draft, v1)
 
-Every line of the log is one event: `{"id", "t", "day", "device", "action", ...fields}`. `id` is unique (random), `t` is UTC ISO time, `day` is the user's local date `YYYY-MM-DD` when it happened (so the core never does time-zone math), `device` is a short random name per browser, made once and kept in localStorage.
+Every line of the log is one event: `{"id", "n", "seq", "parent", "t", "day", "device", "action", ...fields}`. `id` is unique (random), `n` is the counter (highest `n` this device had seen, plus 1; it gives the order), `seq` is this device's own count (1, 2, 3, no gaps), `parent` is the id of the previous event on the same task (null for the first), `t` is UTC ISO time (a record only), `day` is the user's local date `YYYY-MM-DD` when it happened (so the core never does time-zone math), `device` is a short random name per browser, made once and kept in localStorage.
 
 - `Added {task, text}` — new task at the bottom of the general list. A leading `[Tag]` or `Tag:` in `text` makes it part of a project.
 - `Edited {task, text}` — fix the wording.
@@ -34,7 +34,7 @@ Derived, never stored: the day's list (critical on top, then general in order), 
 
 ## Sync
 
-- Each device writes only its own events. Merging = union by `id`, then sort by (`t`, `device`, `id`). No conflicts by construction.
+- Each device writes only its own events. Merging = union by `id`, then sort by (`n`, `device`, `id`). No conflicts by construction. `t` is a record only; the clock is never used for order.
 - v1: export downloads the log as `.jsonl`; import merges a file in. That is the manual sync and the backup.
 - Later, maybe: an encrypted relay. The app must not need to change for it.
 

@@ -9,8 +9,8 @@ const kinds = [
 
 export function toLine(event: Event): string {
   const { kind, ...fields } = event.action;
-  const { id, t, day, device } = event;
-  return JSON.stringify({ id, t, day, device, action: kind, ...fields });
+  const { id, n, seq, parent, t, day, device } = event;
+  return JSON.stringify({ id, n, seq, parent, t, day, device, action: kind, ...fields });
 }
 
 export function toJsonl(log: readonly Event[]): string {
@@ -43,7 +43,7 @@ export function fromLine(line: string): Event | undefined {
     return undefined;
   }
   if (!isRecord(raw)) return undefined;
-  const { id, t, day, device, action, ...fields } = raw;
+  const { id, n, seq, parent, t, day, device, action, ...fields } = raw;
   if (typeof id !== "string" || typeof t !== "string") return undefined;
   if (typeof day !== "string" || typeof device !== "string") return undefined;
   if (!isDay(day) || !isTime(t)) return undefined;
@@ -52,7 +52,7 @@ export function fromLine(line: string): Event | undefined {
   const wantsText = action === "Added" || action === "Edited";
   if (wantsText && typeof fields.text !== "string") return undefined;
   const parsed = { ...fields, kind: action } as unknown as Action;
-  return { id, t, day, device, action: parsed };
+  return { id, n: Number(n), seq: Number(seq), parent: parent as string | null, t, day, device, action: parsed };
 }
 
 // What a file gave: the valid events, and how many non-blank lines were bad.

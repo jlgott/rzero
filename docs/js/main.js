@@ -1,5 +1,5 @@
 // Wiring only: load the log, draw the screen, turn button presses into events.
-import { addDays, dayView, defaultSettings, merge } from "./core.js";
+import { addDays, dayView, defaultSettings, merge, stamp } from "./core.js";
 import { append, askPersist, loadAll } from "./store.js";
 import { exportFile, importFile } from "./files.js";
 import { render } from "./view.js";
@@ -31,7 +31,6 @@ let shown = today; // the day on screen
 let showRetired = false;
 let tag = null; // view only: show just this project
 let message = "";
-let lastMs = 0; // keeps event times strictly increasing on this device
 // ---------- draw ----------
 function draw() {
     render(root, { view: dayView(log, showRetired ? today : shown, settings), today, showRetired, tag, message }, {
@@ -62,17 +61,24 @@ function go(day) {
 }
 // ---------- actions -> events ----------
 const SAVE_FAILED = "Could not save. Nothing was changed.";
-function makeEvent(action) {
-    lastMs = Math.max(Date.now(), lastMs + 1);
+function makeEvent(log, action) {
     return {
-        id: crypto.randomUUID(), t: new Date(lastMs).toISOString(),
-        day: today, device, action,
+        id: crypto.randomUUID(), ...stamp(log, device, action.task),
+        t: new Date().toISOString(), day: today, device, action,
     };
+}
+// Make the events one after another, each stamped against the log that holds the earlier ones.
+function makeEvents(base, actions) {
+    const [first, ...rest] = actions;
+    if (first === undefined)
+        return [];
+    const event = makeEvent(base, first);
+    return [event, ...makeEvents(merge(base, [event]), rest)];
 }
 async function send(actions) {
     checkToday();
     try {
-        const events = actions.map(makeEvent);
+        const events = makeEvents(await loadAll(), actions);
         await append(events);
         log = merge(log, events);
         message = "";
@@ -114,7 +120,6 @@ async function importLog() {
         const fresh = events.filter((e) => !known.has(e.id));
         await append(fresh);
         log = merge(log, fresh);
-        lastMs = fresh.reduce((m, e) => Math.max(m, Date.parse(e.t)), lastMs);
         const more = skipped > 0 ? `, skipped ${skippedText(skipped)}` : "";
         message = `Imported ${plural(fresh.length, "new event")}${more}.`;
     }
@@ -140,7 +145,6 @@ async function start() {
     try {
         const persisted = await askPersist();
         log = await loadAll();
-        lastMs = log.reduce((m, e) => Math.max(m, Date.parse(e.t)), 0);
         if (!persisted)
             message = "Browser may clear your data. Export often.";
     }

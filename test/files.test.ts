@@ -5,7 +5,7 @@ import type { Event } from "../src/core.js";
 
 const good = (id: string, task = "a"): string =>
   JSON.stringify({
-    id, t: "2026-03-01T10:00:00.000Z", day: "2026-03-01",
+    id, n: 1, seq: 1, parent: null, t: "2026-03-01T10:00:00.000Z", day: "2026-03-01",
     device: "dev-a", action: "Added", task, text: task,
   });
 const bad = (patch: Record<string, unknown>): string =>
@@ -13,9 +13,9 @@ const bad = (patch: Record<string, unknown>): string =>
 
 test("export then import gives the same events", () => {
   const log: readonly Event[] = [
-    { id: "1", t: "2026-03-01T10:00:00.000Z", day: "2026-03-01", device: "dev-a",
+    { id: "1", n: 1, seq: 1, parent: null, t: "2026-03-01T10:00:00.000Z", day: "2026-03-01", device: "dev-a",
       action: { kind: "Added", task: "a", text: "[Xmas] cards" } },
-    { id: "2", t: "2026-03-01T11:00:00.000Z", day: "2026-03-01", device: "dev-b",
+    { id: "2", n: 2, seq: 2, parent: "1", t: "2026-03-01T11:00:00.000Z", day: "2026-03-01", device: "dev-b",
       action: { kind: "Completed", task: "a" } },
   ];
   assert.deepEqual(fromJsonl(toJsonl(log)), { events: log, skipped: 0 });
