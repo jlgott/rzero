@@ -178,7 +178,7 @@ async function syncOnce(config: SyncConfig): Promise<{ readonly pulled: number; 
   if (first !== undefined && last !== undefined) {
     await put(config, fileName({ device, from: first.seq, to: last.seq }), toJsonl(mine));
   }
-  log = disk2;
+  log = merge(log, disk2); // a send during the network wait is on disk too
   return { pulled, pushed: mine.length };
 }
 
