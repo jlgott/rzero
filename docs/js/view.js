@@ -6,6 +6,14 @@ export function render(root, screen, h) {
     last = { root, screen, h };
     draw(root, screen, h);
 }
+// Is the user in the middle of something a redraw would destroy? A text field has focus, a row is unfolded, or the menu is open.
+export function busy() {
+    const active = document.activeElement;
+    if (active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement)
+        return true;
+    const words = document.querySelector(".words");
+    return unfolded !== null || (words instanceof HTMLElement && !words.hidden);
+}
 // Tapping anywhere outside a row folds the unfolded row. An edit in progress is saved by its own blur.
 document.addEventListener("pointerdown", (event) => {
     const inRow = event.target instanceof Element && event.target.closest("li.row") !== null;

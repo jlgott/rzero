@@ -2,7 +2,7 @@
 import { addDays, dayView, defaultSettings, merge, stamp } from "./core.js";
 import { append, askPersist, loadAll } from "./store.js";
 import { exportFile, fromJsonl, importFile, toJsonl } from "./files.js";
-import { render } from "./view.js";
+import { busy, render } from "./view.js";
 import { fileName, toPull, toPush } from "./sync.js";
 import { get, isSyncProblem, list, loadConfig, parseCode, put, saveConfig } from "./github.js";
 // ---------- edges: clock, device, settings ----------
@@ -187,7 +187,8 @@ async function sync(manual) {
         }
     }
     syncing = false;
-    draw();
+    if (manual || !busy())
+        draw(); // else `log` and `message` are set; the next draw from a user action shows them
     if (syncAgain !== "no") {
         const again = syncAgain === "manual";
         syncAgain = "no";
