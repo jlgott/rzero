@@ -56,7 +56,8 @@ All TypeScript, strict mode, no framework, no runtime dependencies. The only WAS
 - `src/view.ts` — turn a `DayView` into DOM; buttons call back with an `Action`. All styling is CSS; no rules live here.
 - `src/main.ts` — wiring only: load log, render, on action -> make event (id, t, day, device) -> append -> re-render.
 - `web/index.html`, `web/style.css` — hand-written, copied to `docs/` by the build.
-- `test/core.test.ts`, `test/files.test.ts`, `test/sync.test.ts` — a few `node --test` checks on `core.ts` and `files.ts`.
+- `test/core.test.ts`, `test/files.test.ts`, `test/sync.test.ts` — a few `node --test` checks on `core.ts`, `files.ts` and `sync.ts`.
+- `e2e/` — headless-browser tests (Playwright in Docker, WebKit phone size + Chromium PC size): two devices sync through a stand-in for GitHub; `e2e/run.ps1` runs them and saves screenshots to `e2e/shots/` (not committed).
 - `Dockerfile`, `build.ps1` — the only way to build (TypeScript, tests) inside Docker; `docs/` is the GitHub Pages output and is committed.
 
 The UI side changes often (style, layout); the rules side rarely. Style work never touches `core.ts`.
@@ -71,5 +72,6 @@ The UI side changes often (style, layout); the rules side rarely. Style work nev
 
 - Works fully offline after the first load. The only network use is sync with the user's data repo. No telemetry, no analytics.
 - Build and any downloads only inside Docker. Nothing installed on Windows.
-- Agents never open browsers or windows, and never send keystrokes. The user tests.
+- Agents never open browsers or windows on this PC, and never send keystrokes. The one exception: the headless browser tests in `e2e/`, which run only inside Docker. The user tests on the real devices.
+- This repo never holds a real data repo name, a token, or real events: not in code, tests, docs or commit messages. Tests use `owner/name` and `test-token`.
 - One change per commit. Commits use the neutral identity `rzero-dev <rzero-dev@localhost>`, `TZ=UTC`, no `Claude-Session` line. No personal info anywhere: this repo may go public.
