@@ -25,6 +25,10 @@ function isTime(t) {
     const ms = Date.parse(t);
     return !Number.isNaN(ms) && new Date(ms).toISOString() === t;
 }
+// A counter: a whole number, 1 or more.
+function isCount(x) {
+    return typeof x === "number" && Number.isInteger(x) && x >= 1;
+}
 // A line to an event, or undefined if it is not a valid event.
 export function fromLine(line) {
     let raw;
@@ -43,6 +47,10 @@ export function fromLine(line) {
         return undefined;
     if (!isDay(day) || !isTime(t))
         return undefined;
+    if (!isCount(n) || !isCount(seq))
+        return undefined;
+    if (typeof parent !== "string" && parent !== null)
+        return undefined;
     if (typeof action !== "string" || !kinds.includes(action))
         return undefined;
     if (typeof fields.task !== "string")
@@ -51,7 +59,7 @@ export function fromLine(line) {
     if (wantsText && typeof fields.text !== "string")
         return undefined;
     const parsed = { ...fields, kind: action };
-    return { id, n: Number(n), seq: Number(seq), parent: parent, t, day, device, action: parsed };
+    return { id, n, seq, parent, t, day, device, action: parsed };
 }
 export function fromJsonl(text) {
     const events = [];

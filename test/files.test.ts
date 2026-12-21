@@ -62,3 +62,9 @@ test("only the app's own UTC time format is accepted", () => {
   assert.equal(got.events.length, 1);
   assert.equal(got.skipped, 2);
 });
+
+test("a line without n is skipped", () => {
+  const got = fromJsonl([good("1"), bad({ n: undefined })].join("\n"));
+  assert.equal(got.events.length, 1);
+  assert.equal(got.skipped, 1);
+});

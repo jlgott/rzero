@@ -1,5 +1,5 @@
 // Export the log to a .jsonl file, and read one back.
-// One line per event, action fields flat: {"id","t","day","device","action":"Added","task":...}
+// One line per event, action fields flat: {"id","n","seq","parent","t","day","device","action":"Added","task":...}
 import type { Action, Event } from "./core.js";
 
 const kinds = [
@@ -34,6 +34,11 @@ function isTime(t: string): boolean {
   return !Number.isNaN(ms) && new Date(ms).toISOString() === t;
 }
 
+// A counter: a whole number, 1 or more.
+function isCount(x: unknown): x is number {
+  return typeof x === "number" && Number.isInteger(x) && x >= 1;
+}
+
 // A line to an event, or undefined if it is not a valid event.
 export function fromLine(line: string): Event | undefined {
   let raw: unknown;
@@ -47,12 +52,14 @@ export function fromLine(line: string): Event | undefined {
   if (typeof id !== "string" || typeof t !== "string") return undefined;
   if (typeof day !== "string" || typeof device !== "string") return undefined;
   if (!isDay(day) || !isTime(t)) return undefined;
+  if (!isCount(n) || !isCount(seq)) return undefined;
+  if (typeof parent !== "string" && parent !== null) return undefined;
   if (typeof action !== "string" || !kinds.includes(action)) return undefined;
   if (typeof fields.task !== "string") return undefined;
   const wantsText = action === "Added" || action === "Edited";
   if (wantsText && typeof fields.text !== "string") return undefined;
   const parsed = { ...fields, kind: action } as unknown as Action;
-  return { id, n: Number(n), seq: Number(seq), parent: parent as string | null, t, day, device, action: parsed };
+  return { id, n, seq, parent, t, day, device, action: parsed };
 }
 
 // What a file gave: the valid events, and how many non-blank lines were bad.
