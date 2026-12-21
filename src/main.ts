@@ -158,7 +158,7 @@ async function importLog(): Promise<void> {
 
 let syncing = false;
 let syncAuthFailed = false;
-let syncAgain = false; // a sync was asked for while one was running
+let syncAgain: "no" | "quiet" | "manual" = "no"; // a sync was asked for while one was running; manual wins
 let syncTimer: number | undefined;
 
 // Pull the files that hold events we lack, then push our own new events as one new file.
@@ -188,7 +188,7 @@ async function sync(manual: boolean): Promise<void> {
   const config = loadConfig();
   if (config === undefined) return;
   if (syncing) {
-    syncAgain = true;
+    if (manual || syncAgain === "no") syncAgain = manual ? "manual" : "quiet";
     return;
   }
   syncing = true;
@@ -206,9 +206,10 @@ async function sync(manual: boolean): Promise<void> {
   }
   syncing = false;
   draw();
-  if (syncAgain) {
-    syncAgain = false;
-    void sync(false);
+  if (syncAgain !== "no") {
+    const again = syncAgain === "manual";
+    syncAgain = "no";
+    void sync(again);
   }
 }
 

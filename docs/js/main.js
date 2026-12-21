@@ -136,7 +136,7 @@ async function importLog() {
 // ---------- sync ----------
 let syncing = false;
 let syncAuthFailed = false;
-let syncAgain = false; // a sync was asked for while one was running
+let syncAgain = "no"; // a sync was asked for while one was running; manual wins
 let syncTimer;
 // Pull the files that hold events we lack, then push our own new events as one new file.
 async function syncOnce(config) {
@@ -166,7 +166,8 @@ async function sync(manual) {
     if (config === undefined)
         return;
     if (syncing) {
-        syncAgain = true;
+        if (manual || syncAgain === "no")
+            syncAgain = manual ? "manual" : "quiet";
         return;
     }
     syncing = true;
@@ -187,9 +188,10 @@ async function sync(manual) {
     }
     syncing = false;
     draw();
-    if (syncAgain) {
-        syncAgain = false;
-        void sync(false);
+    if (syncAgain !== "no") {
+        const again = syncAgain === "manual";
+        syncAgain = "no";
+        void sync(again);
     }
 }
 // A moment after a send, push once, however many taps came before.
